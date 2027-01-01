@@ -44,7 +44,7 @@ Stop at the end of every phase for review.
 
 ## Phase 2: Pitch calibration
 
-- [ ] `feat(schemas): add pitch corners and calibration models`
+- [x] `feat(schemas): add pitch corners and calibration models`
 - [ ] `feat(analyzers): add pitch calibration analyzer with homography`
 - [ ] `test(analyzers): add pitch calibration tests`
 - [ ] `feat(scripts): add pitch corner picker tool`
