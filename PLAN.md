@@ -32,7 +32,7 @@ Stop at the end of every phase for review.
 - [x] `feat(analyzers): add base analyzer`
 - [x] `feat(analyzers): add elbow angle calculation to arm action analyzer`
 - [x] `feat(analyzers): add icc 15 degree extension check`
-- [ ] `test(analyzers): add arm action analyzer tests`
+- [x] `test(analyzers): add arm action analyzer tests`
 - [ ] `feat(analyzers): add release frame analyzer`
 - [ ] `test(analyzers): add release frame analyzer tests`
 - [ ] `feat(renderers): add skeleton overlay renderer`
