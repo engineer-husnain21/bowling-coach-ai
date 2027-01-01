@@ -40,7 +40,7 @@ Stop at the end of every phase for review.
 - [x] `feat(orchestrators): add bowling analysis orchestrator for phase 1`
 - [x] `test(orchestrators): add orchestrator tests with fake components`
 - [x] `feat(scripts): add run_phase1 cli for local videos`
-- [ ] `docs: add phase 1 results and skeleton overlay gif to readme`
+- [x] `docs: add phase 1 results and skeleton overlay gif to readme`
 
 ## Phase 2: Pitch calibration
 

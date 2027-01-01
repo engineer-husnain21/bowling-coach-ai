@@ -2,16 +2,55 @@
 
 Analyzes a video of a cricket bowler and gives coaching feedback.
 
-> **Status:** early development. The features below are planned; see [PLAN.md](PLAN.md) for what is done.
+> **Status:** early development. Pose detection and arm action work on local videos. See [PLAN.md](PLAN.md) for what is done and what comes next.
 
 ## Pipeline
 
 Upload video → stabilize → pose and ball detection → metrics → AI coach feedback → voice → annotated video and report.
 
+## Phase 1: pose and arm action
+
+![Skeleton overlay on a synthetic bowling action](docs/images/skeleton_overlay_synthetic.gif)
+
+*This demo uses synthetic keypoints, not real footage. The overlay, release frame and elbow angles are produced by the project's own code.*
+
+What works now:
+
+- Camera shake removal for handheld videos
+- Body pose detection with YOLO, following one person through the clip
+- Elbow angle in every frame
+- Estimated release frame
+- Estimated elbow extension from arm-horizontal to release, compared with the 15° limit
+
+**Results on real bowling videos are not available yet.** The metrics are tested with fake keypoints only, so their accuracy on real footage has not been measured.
+
+### Run it
+
+You need [uv](https://docs.astral.sh/uv/).
+
+```
+uv sync
+uv run python scripts/run_phase1.py path/to/video.mp4 --arm right
+```
+
+Use `--arm left` for a left-arm bowler and `--output-dir` to change where results go. The first run downloads the pose model (about 20 MB).
+
+Two files are saved in `outputs/`:
+
+- `<video name>_annotated.mp4`: the stabilized video with the overlay
+- `<video name>_report.json`: all measurements
+
+Settings such as the model and the maximum video length are listed in [.env.example](.env.example). Copy it to `.env` to change them.
+
+### Filming tips
+
+- Film side-on, with the whole bowler in view from run-up to follow-through.
+- Use a high frame rate. At 30 fps, the arm goes from horizontal to release in only a few frames.
+- Trim the clip to one delivery. The default limit is 600 frames.
+- Keep the bowler the largest person in view at the start, because that is the person the app follows.
+
 ## Planned metrics
 
-- Elbow angle and elbow extension between arm-horizontal and release
-- Release frame
 - Ball trajectory and bounce point
 - Ball speed from release to bounce (km/h)
 - Pitch map (line and length)
@@ -19,5 +58,6 @@ Upload video → stabilize → pose and ball detection → metrics → AI coach 
 
 ## Limitations
 
-Elbow angles come from a single 2D side-on camera, so they are an approximation.
-The comparison with the ICC 15° limit is coaching guidance only, never an official ICC verdict.
+- Elbow angles come from a single 2D side-on camera, so they are an approximation. The comparison with the ICC 15° limit is coaching guidance only, never an official ICC verdict.
+- Small errors in the detected joints can change the elbow extension by several degrees.
+- The release frame is estimated from the bowling arm, not from the ball.
