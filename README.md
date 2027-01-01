@@ -135,6 +135,6 @@ uv run python scripts/run_phase3.py path/to/view_b.mp4 --arm right --batter righ
 - Small errors in the detected joints can still change the elbow extension by several degrees after smoothing, most of all in low frame rate videos.
 - The no-ball check uses the ankle, not the heel, so it answers "too close to call" within a margin (10 cm by default, `NO_BALL_MARGIN_CM`). It is not an umpiring decision. Set `BOWLER_HEIGHT_CM` for each bowler.
 - The pretrained model will probably not see the ball in view B. With 1280 px wide frames the ball is about 11 px wide at release and 4 px at the bounce. In a quick check with drawn balls, the model only found those of 12 px or more, and enlarging the image did not help. Real videos will need another ball detector.
-- The average speed (release to bounce) assumes that the ball is released at the bowling crease. Most bowlers release it 1 to 2 m further forward, which makes the result roughly 10% too high. Set `RELEASE_POSITION_METERS` to correct this.
+- The average speed (release to bounce) assumes that the ball is released 1.5 m past the bowling crease (`RELEASE_POSITION_METERS`). Being 0.5 m off changes the result by about 4%.
 - A full toss has no bounce, so it has no average speed (release to bounce) and no pitch map.
 - The release frame is estimated from the bowling arm, not from the ball.

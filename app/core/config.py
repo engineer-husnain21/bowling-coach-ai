@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     ball_confidence_threshold: float = Field(default=0.1, ge=0, le=1)
     ball_image_size: int = Field(default=1280, gt=0)
 
-    release_position_meters: float = Field(default=0, ge=0, lt=20.12)
+    release_position_meters: float = Field(default=1.5, ge=0, lt=20.12)
 
     min_keypoint_confidence: float = Field(default=0.5, ge=0, le=1)
     keypoint_max_gap_seconds: float = Field(default=0.04, ge=0)
