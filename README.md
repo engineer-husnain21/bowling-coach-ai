@@ -18,6 +18,7 @@ What works now:
 
 - Camera shake removal for handheld videos
 - Body pose detection with YOLO, following one person through the clip
+- Keypoint smoothing: uncertain points are dropped, short gaps are filled and jitter is reduced
 - Elbow angle in every frame
 - Estimated release frame
 - Estimated elbow extension from arm-horizontal to release, compared with the 15° limit
@@ -45,7 +46,7 @@ Settings such as the model and the maximum video length are listed in [.env.exam
 ### Filming tips
 
 - Film side-on, with the whole bowler in view from run-up to follow-through.
-- Use a high frame rate. At 30 fps, the arm goes from horizontal to release in only a few frames.
+- Use 60 fps or more, ideally 120 or 240. At 30 fps, the arm goes from horizontal to release in only a few frames, so smoothing has little to work with.
 - Trim the clip to one delivery. The default limit is 600 frames.
 - Keep the bowler the largest person in view at the start, because that is the person the app follows.
 
@@ -59,5 +60,5 @@ Settings such as the model and the maximum video length are listed in [.env.exam
 ## Limitations
 
 - Elbow angles come from a single 2D side-on camera, so they are an approximation. The comparison with the ICC 15° limit is coaching guidance only, never an official ICC verdict.
-- Small errors in the detected joints can change the elbow extension by several degrees.
+- Small errors in the detected joints can still change the elbow extension by several degrees after smoothing, most of all in low frame rate videos.
 - The release frame is estimated from the bowling arm, not from the ball.
