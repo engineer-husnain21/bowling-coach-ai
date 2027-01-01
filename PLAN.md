@@ -59,7 +59,7 @@ Stop at the end of every phase for review.
 - [x] `feat(orchestrators): connect run-up and no ball checks to the script`
 - [x] `fix(detectors): follow the bowler instead of the first person seen`
 - [x] `feat(schemas): add ball detection and trajectory models`
-- [ ] `feat(detectors): add ball detector protocol`
+- [x] `feat(detectors): add ball detector protocol`
 - [ ] `feat(detectors): add yolo ball detector using sports ball class`
 - [ ] `test(detectors): add ball detector tests with fake model`
 - [ ] `feat(analyzers): add kalman filter ball trajectory analyzer`
