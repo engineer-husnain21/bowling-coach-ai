@@ -5,7 +5,7 @@ from typing import NamedTuple
 import numpy as np
 
 from app.schemas.ball import BallDetection, BallFrame
-from tests.unit.view_b_camera import project
+from tests.unit.view_b_camera import DISTANCE_BEHIND_STUMPS, FOCAL_LENGTH, project
 
 GRAVITY = 9.81
 BALL_RADIUS = 0.036
@@ -61,6 +61,7 @@ def make_ball_frames(
         if y > END_Y:
             return frames
         pixel = project(x, y, height)
+        size = 2 * BALL_RADIUS * FOCAL_LENGTH / (y + DISTANCE_BEHIND_STUMPS)
         detections = [
             BallDetection(
                 x=false_x + rng.normal(0, 1), y=false_y + rng.normal(0, 1), size=10, confidence=0.9
@@ -72,7 +73,7 @@ def make_ball_frames(
                 BallDetection(
                     x=pixel.x + rng.normal(0, noise),
                     y=pixel.y + rng.normal(0, noise),
-                    size=5,
+                    size=size * rng.uniform(0.85, 1.15),
                     confidence=0.5,
                 )
             )

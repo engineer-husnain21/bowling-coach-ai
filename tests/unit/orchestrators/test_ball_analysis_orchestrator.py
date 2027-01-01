@@ -60,7 +60,9 @@ class FakeBallDetector:
     def __init__(self, balls: list[BallFrame]) -> None:
         self._balls = {
             ball.frame_index: [
-                BallDetection(x=b.x * SCALE, y=b.y * SCALE, size=2, confidence=b.confidence)
+                BallDetection(
+                    x=b.x * SCALE, y=b.y * SCALE, size=b.size * SCALE, confidence=b.confidence
+                )
                 for b in ball.detections
             ]
             for ball in balls

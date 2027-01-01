@@ -22,8 +22,17 @@ START_TOLERANCE = 0.01
 MIN_GATE = 0.008
 GATE_ERRORS = 3.0
 MAX_BOUNCE_TURN = 1.5
+MAX_SIZE_CHANGE = 2.0
 MIN_TRAVEL = 0.04
 STILL_RADIUS = 0.004
+
+# The ball gets smaller as it flies away from the camera. This is how fast its distance grows,
+# as a share of the first distance per second. A running bowler stays below it.
+MIN_DISTANCE_GROWTH = 1.0
+
+# Share of short steps that continue in the direction of the step before. A bounce turns only one.
+MIN_STEADY_SHARE = 0.7
+STEP_SECONDS = 0.035
 
 MAX_STILL_SECONDS = 0.15
 MAX_START_GAP_FRAMES = 3
@@ -45,11 +54,31 @@ class _Track:
 
     frames: tuple[int, ...]
     points: Array
+    sizes: Array
     confidence: float
 
-    def is_moving_ball(self) -> bool:
+    def is_ball(self, fps: float) -> bool:
+        """Check that the object flies down the pitch: far enough, steadily and away from us."""
         travel = float(np.linalg.norm(np.ptp(self.points, axis=0)))
-        return len(self.frames) >= MIN_DETECTIONS and travel >= MIN_TRAVEL
+        return (
+            len(self.frames) >= MIN_DETECTIONS
+            and travel >= MIN_TRAVEL
+            and self._measure_distance_growth(fps) >= MIN_DISTANCE_GROWTH
+            and self._measure_steadiness(fps) >= MIN_STEADY_SHARE
+        )
+
+    def _measure_distance_growth(self, fps: float) -> float:
+        """Distance from the camera is proportional to one divided by the size in the image."""
+        seconds = (np.array(self.frames) - self.frames[0]) / fps
+        growth, first = np.polyfit(seconds, 1 / np.maximum(self.sizes, 1e-6), 1)
+        return float(growth / first) if first > 0 else 0.0
+
+    def _measure_steadiness(self, fps: float) -> float:
+        stride = max(1, round(STEP_SECONDS * fps))
+        steps = np.diff(self.points[::stride], axis=0)
+        if len(steps) < 2:
+            return 1.0
+        return float(np.mean(np.sum(steps[1:] * steps[:-1], axis=1) > 0))
 
 
 class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOutput]):
@@ -57,12 +86,12 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
 
     A Kalman filter predicts where the ball should be next, which rejects false detections and
     fills missed frames. Objects that stay in place, such as a helmet or the stumps, are ignored,
-    which needs a still camera.
+    which needs a still camera. Only an object that moves steadily down the pitch is accepted.
     """
 
     def analyze(self, data: BallTrajectoryInput) -> BallTrajectoryOutput:
         data = self._remove_still_objects(data)
-        tracks = [track for track in self._find_tracks(data) if track.is_moving_ball()]
+        tracks = self._find_tracks(data)
         if not tracks:
             return BallTrajectoryOutput()
         track = max(tracks, key=lambda item: item.confidence)
@@ -98,7 +127,7 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
         )
 
     def _find_tracks(self, data: BallTrajectoryInput) -> list[_Track]:
-        """Start a track from every pair of detections that could be one ball, and follow it."""
+        """Follow every pair of detections that could be one ball, and keep the ball-like tracks."""
         tracks: list[_Track] = []
         used: set[tuple[int, int]] = set()
         for start, first_frame in enumerate(data.frames):
@@ -111,8 +140,10 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
                         members = self._follow(pair, data)
                         if len(members) < MIN_DETECTIONS:
                             continue
-                        used.update((frame.frame_index, item) for frame, item in members)
-                        tracks.append(self._to_track(members, data.frame_height))
+                        track = self._to_track(members, data.frame_height)
+                        if track.is_ball(data.fps):
+                            used.update((frame.frame_index, item) for frame, item in members)
+                            tracks.append(track)
         return tracks
 
     def _follow(
@@ -134,19 +165,23 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
                 break
             kalman.predict((frame.frame_index - last_index) / data.fps)
             last_index = frame.frame_index
-            if not frame.detections:
-                continue
-            points = [
-                self._get_point(frame, item, data.frame_height)
-                for item in range(len(frame.detections))
+            last_frame, last_item = members[-1]
+            last_size = last_frame.detections[last_item].size
+            similar = [
+                item
+                for item, ball in enumerate(frame.detections)
+                if last_size / MAX_SIZE_CHANGE <= ball.size <= last_size * MAX_SIZE_CHANGE
             ]
+            if not similar:
+                continue
+            points = [self._get_point(frame, item, data.frame_height) for item in similar]
             distances = [float(np.linalg.norm(point - kalman.state[0])) for point in points]
             nearest = int(np.argmin(distances))
             # A bounce since the last detection moves the ball away from the prediction.
             gate = max(MIN_GATE, GATE_ERRORS * kalman.get_position_error())
             if distances[nearest] <= gate + MAX_BOUNCE_TURN * missed_seconds:
                 kalman.update(points[nearest])
-                members.append((frame, nearest))
+                members.append((frame, similar[nearest]))
         return members
 
     def _find_bounce(self, track: _Track, fps: float) -> tuple[float, Array] | None:
@@ -252,5 +287,6 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
         return _Track(
             frames=tuple(frame.frame_index for frame, _ in members),
             points=np.array([self._get_point(*member, frame_height) for member in members]),
+            sizes=np.array([frame.detections[item].size for frame, item in members]),
             confidence=sum(frame.detections[item].confidence for frame, item in members),
         )
