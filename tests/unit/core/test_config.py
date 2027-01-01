@@ -41,5 +41,16 @@ def test_env_example_when_compared_to_settings_lists_every_variable() -> None:
     assert listed == {name.upper() for name in Settings.model_fields}
 
 
-def test_settings_when_loaded_from_env_example_matches_defaults() -> None:
-    assert Settings(_env_file=ENV_EXAMPLE) == Settings(_env_file=None)
+def test_settings_when_loaded_from_env_example_only_changes_capture_fps() -> None:
+    example = Settings(_env_file=ENV_EXAMPLE)
+
+    assert example.capture_fps == 120
+    assert example.model_copy(update={"capture_fps": None}) == Settings(_env_file=None)
+
+
+def test_settings_when_capture_fps_is_empty_trusts_the_file(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CAPTURE_FPS", "")
+
+    assert Settings(_env_file=None).capture_fps is None

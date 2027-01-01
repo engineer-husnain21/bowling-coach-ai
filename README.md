@@ -53,7 +53,9 @@ uv run python scripts/run_phase1.py path/to/video.mp4 --capture-fps 240
 
 You can also set `CAPTURE_FPS` in `.env`. The flag wins over the setting. The script shows the file's fps and the fps it used before it reads the frames.
 
-A 240 fps clip reaches the 600-frame limit after 2.5 seconds. Raise `MAX_FRAME_COUNT` for longer clips if you have enough memory.
+`.env.example` sets `CAPTURE_FPS=120`. If you copy it to `.env`, every video is treated as 120 fps, so pass `--capture-fps 30` for a normal 30 fps video or leave the setting empty.
+
+The default limit is 900 frames: 7.5 seconds at 120 fps, or 3.75 seconds at 240 fps. Raise `MAX_FRAME_COUNT` for longer clips if you have enough memory.
 
 ### Two camera views
 
@@ -86,7 +88,7 @@ The pitch calibration, run-up and no-ball checks are not part of `run_phase1.py`
 
 - For view A, film side-on, with the whole bowler in view from run-up to follow-through.
 - Use 60 fps or more, ideally 120 or 240. At 30 fps, the arm goes from horizontal to release in only a few frames, so smoothing has little to work with.
-- Trim the clip to one delivery. The default limit is 600 frames.
+- Trim the clip to one delivery. The default limit is 900 frames.
 - Keep the bowler the largest person in view at the start, because that is the person the app follows.
 
 ## Planned metrics

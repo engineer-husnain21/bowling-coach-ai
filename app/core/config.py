@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     capture_fps: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     max_frame_side: int = Field(default=1280, gt=0)
-    max_frame_count: int = Field(default=600, gt=0)
+    max_frame_count: int = Field(default=900, gt=0)
     stabilizer_smoothing_seconds: float = Field(default=0.5, ge=0)
 
     pose_model_path: Path = Path("weights/yolo11s-pose.pt")
@@ -29,7 +29,7 @@ class Settings(BaseSettings):
     keypoint_smoothing_window_seconds: float = Field(default=0.12, gt=0)
     keypoint_smoothing_polynomial_order: int = Field(default=2, ge=1, le=5)
 
-    bowler_height_cm: float = Field(default=175, gt=0)
+    bowler_height_cm: float = Field(default=170, gt=0)
     no_ball_margin_cm: float = Field(default=10, ge=0)
 
 
