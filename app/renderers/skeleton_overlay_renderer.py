@@ -1,3 +1,5 @@
+from itertools import product
+
 import cv2
 
 from app.schemas.arm_action import ElbowAngle
@@ -93,11 +95,14 @@ class SkeletonOverlayRenderer:
 
     @staticmethod
     def _draw_text(image: Image, text: str, position: tuple[int, int], scale: float) -> None:
+        x, y = position
         thickness = max(1, round(2 * scale))
-        for color, width in ((OUTLINE_COLOR, thickness * 3), (TEXT_COLOR, thickness)):
-            cv2.putText(
-                image, text, position, cv2.FONT_HERSHEY_SIMPLEX, scale, color, width, cv2.LINE_AA
-            )
+        font = cv2.FONT_HERSHEY_SIMPLEX
+        # Thicker text is also wider, so the outline is the same text shifted in each direction.
+        for shift_x, shift_y in product((-thickness, 0, thickness), repeat=2):
+            shifted = (x + shift_x, y + shift_y)
+            cv2.putText(image, text, shifted, font, scale, OUTLINE_COLOR, thickness, cv2.LINE_AA)
+        cv2.putText(image, text, position, font, scale, TEXT_COLOR, thickness, cv2.LINE_AA)
 
     @staticmethod
     def _to_pixel(point: Keypoint) -> tuple[int, int]:

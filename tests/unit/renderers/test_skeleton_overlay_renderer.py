@@ -1,6 +1,11 @@
 import numpy as np
 
-from app.renderers.skeleton_overlay_renderer import ARM_COLOR, SkeletonOverlayRenderer
+from app.renderers.skeleton_overlay_renderer import (
+    ARM_COLOR,
+    OUTLINE_COLOR,
+    TEXT_COLOR,
+    SkeletonOverlayRenderer,
+)
 from app.schemas.arm_action import ElbowAngle
 from app.schemas.pose_frame import BowlingArm, PoseFrame
 from app.schemas.video import Video
@@ -64,3 +69,14 @@ def test_render_when_elbow_angle_is_known_adds_text() -> None:
     with_angle = render(video, poses, [ElbowAngle(frame_index=0, angle_degrees=165.0)])
 
     assert not np.array_equal(without_angle.frames[0].image, with_angle.frames[0].image)
+
+
+def test_render_when_text_is_drawn_centers_outline_on_it() -> None:
+    video = make_video(frame_count=2, width=720, height=720)
+
+    image = render(video, [], release=1).frames[1].image
+
+    text_columns = np.flatnonzero((image == TEXT_COLOR).all(axis=2).any(axis=0))
+    outline_columns = np.flatnonzero((image == OUTLINE_COLOR).all(axis=2).any(axis=0))
+    assert abs(text_columns[0] - outline_columns[0]) <= 5
+    assert abs(text_columns[-1] - outline_columns[-1]) <= 5
