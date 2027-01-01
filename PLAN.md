@@ -66,7 +66,7 @@ Stop at the end of every phase for review.
 - [x] `feat(analyzers): add bounce frame detection`
 - [x] `test(analyzers): add trajectory analyzer tests`
 - [x] `feat(analyzers): add ball speed analyzer`
-- [ ] `test(analyzers): add ball speed analyzer tests`
+- [x] `test(analyzers): add ball speed analyzer tests`
 - [ ] `feat(analyzers): add pitch map analyzer for line and length`
 - [ ] `test(analyzers): add pitch map analyzer tests`
 - [ ] `feat(renderers): add ball trajectory overlay renderer`
