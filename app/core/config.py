@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     max_frame_side: int = Field(default=1280, gt=0)
     max_frame_count: int = Field(default=600, gt=0)
+    stabilizer_smoothing_radius: int = Field(default=15, ge=0)
 
 
 @lru_cache
