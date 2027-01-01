@@ -39,11 +39,15 @@ class VideoRepository:
             if path is None:
                 return None
             raise NotFoundError(f"Marked points not found: {path}")
-        text = await asyncio.to_thread(source.read_text, encoding="utf-8")
-        try:
-            return marks_type.model_validate_json(text)
-        except ValidationError as error:
-            raise InvalidInputError(f"Not a valid file of marked points: {source}") from error
+        return await self._load_json(source, marks_type)
+
+    async def load_report[TReport: BaseModel](
+        self, path: Path, report_type: type[TReport]
+    ) -> TReport:
+        """Load a report saved by an earlier analysis."""
+        if not await asyncio.to_thread(path.is_file):
+            raise NotFoundError(f"Report not found: {path}")
+        return await self._load_json(path, report_type)
 
     async def save_video(self, video: Video, name: str) -> Path:
         """Save the video as `<name>.mp4`, replacing an older result.
@@ -56,11 +60,26 @@ class VideoRepository:
         """Save the image as `<name>.png`, replacing an older result."""
         return await asyncio.to_thread(self._write_image, image, self._outputs_dir / f"{name}.png")
 
+    async def save_audio(self, audio: bytes, name: str) -> Path:
+        """Save the audio as `<name>.mp3`, replacing an older result."""
+        return await asyncio.to_thread(self._write_bytes, audio, self._outputs_dir / f"{name}.mp3")
+
     async def save_report(self, report: BaseModel, name: str) -> Path:
         """Save the report as `<name>.json`, replacing an older result."""
         return await asyncio.to_thread(
             self._write_report, report, self._outputs_dir / f"{name}.json"
         )
+
+    @staticmethod
+    async def _load_json[TModel: BaseModel](path: Path, model_type: type[TModel]) -> TModel:
+        text = await asyncio.to_thread(path.read_text, encoding="utf-8")
+        try:
+            return model_type.model_validate_json(text)
+        except ValidationError as error:
+            raise InvalidInputError(
+                f"{path} is not a valid {model_type.__name__} file. "
+                "It may come from an older version."
+            ) from error
 
     @staticmethod
     def _read_first_frame(path: Path) -> Image:
@@ -90,9 +109,13 @@ class VideoRepository:
 
     @staticmethod
     def _write_image(image: Image, path: Path) -> Path:
-        path.parent.mkdir(parents=True, exist_ok=True)
         _, encoded = cv2.imencode(".png", image)
-        path.write_bytes(encoded.tobytes())
+        return VideoRepository._write_bytes(encoded.tobytes(), path)
+
+    @staticmethod
+    def _write_bytes(content: bytes, path: Path) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
         return path
 
     @staticmethod

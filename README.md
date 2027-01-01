@@ -130,7 +130,27 @@ uv run python scripts/run_phase3.py path/to/view_b.mp4 --arm right --batter righ
 | Back of a length | 8 to 10 m |
 | Short | over 10 m |
 
+## Phase 4: coach feedback and voice
+
+The coach turns the measurements of one delivery into a short summary, strengths, improvements with drills, and a spoken version in English or Urdu.
+
+1. Get a key at [console.groq.com/keys](https://console.groq.com/keys) and set `GROQ_API_KEY` in `.env`.
+2. Analyze view A, view B or both with the scripts above.
+3. Run the coach on the saved reports:
+
+```
+uv run python scripts/run_coach.py --action-report outputs/a_report.json --ball-report outputs/b_ball_report.json --language ur
+```
+
+It saves `<name>_coach_<language>.json` and an MP3 file. Use `--no-voice` for text only.
+
+**What leaves your computer:** the measurements (numbers and categories, never video) go to Groq, and the spoken text goes to Microsoft's Edge voice service. The analysis itself runs locally.
+
+The model and voices are set in `.env` (`LLM_MODEL`, `TTS_VOICE_ENGLISH`, `TTS_VOICE_URDU`).
+
 ## Limitations
+
+- The coach feedback is written by a language model and can be wrong. It only receives the measurements, and an unrealistic speed is left out.
 
 - Elbow angles come from a single 2D side-on camera, so they are an approximation. The comparison with the ICC 15° limit is coaching guidance only, never an official ICC verdict.
 - Small errors in the detected joints can still change the elbow extension by several degrees after smoothing, most of all in low frame rate videos.

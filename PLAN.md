@@ -87,6 +87,7 @@ Stop at the end of every phase for review.
 - [x] `feat(clients): add tts client protocol`
 - [x] `feat(clients): add edge tts client with english and urdu voices`
 - [x] `feat(orchestrators): add coach and voice steps to orchestrator`
+- [x] `feat(scripts): add run_coach cli for feedback and voice`
 
 ## Phase 4.5: Streamlit demo (weekend UI)
 
