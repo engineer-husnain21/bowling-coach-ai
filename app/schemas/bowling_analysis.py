@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.schemas.arm_action import ArmActionOutput
 from app.schemas.pose_frame import BowlingArm
@@ -16,6 +16,7 @@ ACCURACY_NOTE = (
 class BowlingAnalysisInput(BaseModel):
     video_path: Path
     arm: BowlingArm
+    capture_fps: float | None = Field(default=None, gt=0, allow_inf_nan=False)
 
 
 class BowlingAnalysisReport(BaseModel):

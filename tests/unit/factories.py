@@ -11,13 +11,15 @@ SHOULDER = (200.0, 200.0)
 SEGMENT_LENGTH = 50.0
 
 
-def make_video(frame_count: int = 3, width: int = 64, height: int = 48) -> Video:
-    """Return a video whose frames are each one solid gray level."""
+def make_video(frame_count: int = 3, width: int = 64, height: int = 48, fps: float = 30.0) -> Video:
+    """Return a 30 fps file, captured at `fps`, whose frames are each one solid gray level."""
     frames = [
         VideoFrame(index=index, image=np.full((height, width, 3), index * 10, dtype=np.uint8))
         for index in range(frame_count)
     ]
-    metadata = VideoMetadata(fps=30.0, width=width, height=height, frame_count=frame_count)
+    metadata = VideoMetadata(
+        fps=fps, file_fps=30.0, width=width, height=height, frame_count=frame_count
+    )
     return Video(metadata=metadata, frames=frames)
 
 

@@ -24,7 +24,9 @@ def make_moving_video(offsets: Offsets, fps: float = 30.0) -> Video:
         shift = np.array([[1, 0, -MARGIN - x], [0, 1, -MARGIN - y]], dtype=np.float64)
         image = cv2.warpAffine(scene, shift, (WIDTH, HEIGHT))
         frames.append(VideoFrame(index=index, image=np.asarray(image, dtype=np.uint8)))
-    metadata = VideoMetadata(fps=fps, width=WIDTH, height=HEIGHT, frame_count=len(frames))
+    metadata = VideoMetadata(
+        fps=fps, file_fps=30.0, width=WIDTH, height=HEIGHT, frame_count=len(frames)
+    )
     return Video(metadata=metadata, frames=frames)
 
 

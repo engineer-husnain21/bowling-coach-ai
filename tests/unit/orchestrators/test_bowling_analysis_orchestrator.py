@@ -13,6 +13,7 @@ from app.orchestrators.bowling_analysis_orchestrator import BowlingAnalysisOrche
 from app.preprocessors.base_preprocessor import BasePreprocessor
 from app.renderers.skeleton_overlay_renderer import SkeletonOverlayRenderer
 from app.schemas.bowling_analysis import BowlingAnalysisInput, BowlingAnalysisOutput
+from app.schemas.frame_extraction import FrameExtractionInput
 from app.schemas.keypoint_smoothing import KeypointSmoothingInput, KeypointSmoothingOutput
 from app.schemas.pose_frame import BowlingArm, PoseFrame
 from app.schemas.video import Video, VideoFrame
@@ -21,13 +22,13 @@ from tests.unit.factories import make_arm_pose, make_video
 VIDEO_PATH = Path("fake.mp4")
 
 
-class FakeFrameExtractor(BasePreprocessor[Path]):
+class FakeFrameExtractor(BasePreprocessor[FrameExtractionInput]):
     def __init__(self, video: Video) -> None:
         self._video = video
-        self.paths: list[Path] = []
+        self.sources: list[FrameExtractionInput] = []
 
-    def process(self, source: Path) -> Video:
-        self.paths.append(source)
+    def process(self, source: FrameExtractionInput) -> Video:
+        self.sources.append(source)
         return self._video
 
 
@@ -65,7 +66,9 @@ class FakeKeypointSmoother(BaseAnalyzer[KeypointSmoothingInput, KeypointSmoothin
 def run(
     poses: list[PoseFrame], smoothed: list[PoseFrame] | None = None
 ) -> tuple[BowlingAnalysisOutput, FakeFrameExtractor, FakePoseDetector]:
-    extractor = FakeFrameExtractor(make_video(frame_count=len(poses), width=400, height=400))
+    extractor = FakeFrameExtractor(
+        make_video(frame_count=len(poses), width=400, height=400, fps=240)
+    )
     detector = FakePoseDetector(poses)
     orchestrator = BowlingAnalysisOrchestrator(
         frame_extractor=extractor,
@@ -76,7 +79,7 @@ def run(
         arm_action_analyzer=ArmActionAnalyzer(0.5),
         skeleton_renderer=SkeletonOverlayRenderer(0.5),
     )
-    data = BowlingAnalysisInput(video_path=VIDEO_PATH, arm=BowlingArm.RIGHT)
+    data = BowlingAnalysisInput(video_path=VIDEO_PATH, arm=BowlingArm.RIGHT, capture_fps=240)
     return asyncio.run(orchestrator.run(data)), extractor, detector
 
 
@@ -86,7 +89,7 @@ def test_run_when_delivery_is_visible_passes_data_through_every_step() -> None:
 
     output, extractor, detector = run(poses)
 
-    assert extractor.paths == [VIDEO_PATH]
+    assert extractor.sources == [FrameExtractionInput(video_path=VIDEO_PATH, capture_fps=240)]
     assert all((frame.image == 200).all() for frame in detector.frames)
     assert output.report.release.frame_index == 4
     check = output.report.arm_action.extension_check
@@ -104,6 +107,22 @@ def test_run_when_poses_are_smoothed_computes_metrics_from_smoothed_poses() -> N
 
     angles = [angle.angle_degrees for angle in output.report.arm_action.elbow_angles]
     assert angles == pytest.approx([170, 170, 170])
+
+
+def test_run_when_video_is_slow_motion_smooths_with_capture_fps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[float] = []
+
+    def analyze(_: FakeKeypointSmoother, data: KeypointSmoothingInput) -> KeypointSmoothingOutput:
+        seen.append(data.fps)
+        return KeypointSmoothingOutput(poses=data.poses)
+
+    monkeypatch.setattr(FakeKeypointSmoother, "analyze", analyze)
+
+    run([make_arm_pose(index, -90) for index in range(3)])
+
+    assert seen == [240]
 
 
 def test_run_when_arm_never_rises_returns_report_without_release() -> None:

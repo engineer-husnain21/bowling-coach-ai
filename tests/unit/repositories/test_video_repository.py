@@ -21,8 +21,10 @@ def test_get_video_path_when_file_is_missing_raises_error(tmp_path: Path) -> Non
         asyncio.run(VideoRepository(tmp_path).get_video_path(tmp_path / "missing.mp4"))
 
 
-def test_save_video_when_folder_is_missing_creates_readable_file(tmp_path: Path) -> None:
-    video = make_video(frame_count=4)
+def test_save_video_when_video_is_slow_motion_creates_file_with_original_rate(
+    tmp_path: Path,
+) -> None:
+    video = make_video(frame_count=4, fps=240)
 
     path = asyncio.run(VideoRepository(tmp_path / "new").save_video(video, "result"))
 

@@ -1,5 +1,4 @@
 import asyncio
-from pathlib import Path
 
 from app.analyzers.base_analyzer import BaseAnalyzer
 from app.core.exceptions import AnalysisError
@@ -13,6 +12,7 @@ from app.schemas.bowling_analysis import (
     BowlingAnalysisOutput,
     BowlingAnalysisReport,
 )
+from app.schemas.frame_extraction import FrameExtractionInput
 from app.schemas.keypoint_smoothing import KeypointSmoothingInput, KeypointSmoothingOutput
 from app.schemas.release_frame import ReleaseFrameInput, ReleaseFrameOutput
 from app.schemas.video import Video
@@ -25,7 +25,7 @@ class BowlingAnalysisOrchestrator:
 
     def __init__(
         self,
-        frame_extractor: BasePreprocessor[Path],
+        frame_extractor: BasePreprocessor[FrameExtractionInput],
         stabilizer: BasePreprocessor[Video],
         pose_detector: PoseDetector,
         keypoint_smoothing_analyzer: BaseAnalyzer[KeypointSmoothingInput, KeypointSmoothingOutput],
@@ -44,7 +44,10 @@ class BowlingAnalysisOrchestrator:
     async def run(self, data: BowlingAnalysisInput) -> BowlingAnalysisOutput:
         """Analyze one delivery. Heavy steps run in a thread so the event loop stays free."""
         logger.info("Reading video")
-        video = await asyncio.to_thread(self._frame_extractor.process, data.video_path)
+        video = await asyncio.to_thread(
+            self._frame_extractor.process,
+            FrameExtractionInput(video_path=data.video_path, capture_fps=data.capture_fps),
+        )
         logger.info("Stabilizing %d frames", video.metadata.frame_count)
         video = await asyncio.to_thread(self._stabilizer.process, video)
         logger.info("Detecting pose")

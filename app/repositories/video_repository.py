@@ -23,7 +23,10 @@ class VideoRepository:
         return path
 
     async def save_video(self, video: Video, name: str) -> Path:
-        """Save the video as `<name>.mp4`, replacing an older result."""
+        """Save the video as `<name>.mp4`, replacing an older result.
+
+        It plays at the original file's rate, so slow-motion videos stay in slow motion.
+        """
         return await asyncio.to_thread(self._write_video, video, self._outputs_dir / f"{name}.mp4")
 
     async def save_report(self, report: BaseModel, name: str) -> Path:
@@ -37,7 +40,7 @@ class VideoRepository:
         path.parent.mkdir(parents=True, exist_ok=True)
         size = (video.metadata.width, video.metadata.height)
         codec = cv2.VideoWriter.fourcc(*VIDEO_CODEC)
-        writer = cv2.VideoWriter(str(path), codec, video.metadata.fps, size)
+        writer = cv2.VideoWriter(str(path), codec, video.metadata.file_fps, size)
         try:
             if not writer.isOpened():
                 raise VideoProcessingError(f"Could not write video: {path}")
