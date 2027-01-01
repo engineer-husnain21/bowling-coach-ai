@@ -63,7 +63,7 @@ Stop at the end of every phase for review.
 - [x] `feat(detectors): add yolo ball detector using sports ball class`
 - [x] `test(detectors): add ball detector tests with fake model`
 - [x] `feat(analyzers): add kalman filter ball trajectory analyzer`
-- [ ] `feat(analyzers): add bounce frame detection`
+- [x] `feat(analyzers): add bounce frame detection`
 - [ ] `test(analyzers): add trajectory analyzer tests`
 - [ ] `feat(analyzers): add ball speed analyzer`
 - [ ] `test(analyzers): add ball speed analyzer tests`

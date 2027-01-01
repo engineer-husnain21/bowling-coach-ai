@@ -6,11 +6,13 @@ from numpy.typing import NDArray
 from app.analyzers.base_analyzer import BaseAnalyzer
 from app.analyzers.kalman_filter import KalmanFilter
 from app.schemas.ball import (
+    BallBounce,
     BallFrame,
     BallPosition,
     BallTrajectoryInput,
     BallTrajectoryOutput,
 )
+from app.schemas.marked_image import ImagePoint
 
 Array = NDArray[np.float64]
 
@@ -28,6 +30,14 @@ MAX_START_GAP_FRAMES = 3
 MAX_MISSED_SECONDS = 0.1
 MIN_DETECTIONS = 6
 
+BOUNCE_WINDOW_SECONDS = 0.15
+MIN_BOUNCE_WINDOW_FRAMES = 4
+MIN_POINTS_PER_SIDE = 3
+MIN_BOUNCE_TURN = 0.2
+MIN_TURN_ERRORS = 4.0
+MIN_FIT_ERROR = 0.0005
+BOUNCE_STEP_FRAMES = 0.1
+
 
 @dataclass(frozen=True)
 class _Track:
@@ -43,7 +53,7 @@ class _Track:
 
 
 class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOutput]):
-    """Finds the ball path in view B among true and false detections.
+    """Finds the ball path in view B among true and false detections, and the first bounce.
 
     A Kalman filter predicts where the ball should be next, which rejects false detections and
     fills missed frames. Objects that stay in place, such as a helmet or the stumps, are ignored,
@@ -56,7 +66,11 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
         if not tracks:
             return BallTrajectoryOutput()
         track = max(tracks, key=lambda item: item.confidence)
-        return BallTrajectoryOutput(positions=self._smooth(track, data))
+        bounce = self._find_bounce(track, data.fps)
+        return BallTrajectoryOutput(
+            positions=self._smooth(track, bounce, data),
+            bounce=self._to_bounce(bounce, data.frame_height),
+        )
 
     @staticmethod
     def _remove_still_objects(data: BallTrajectoryInput) -> BallTrajectoryInput:
@@ -135,19 +149,99 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
                 members.append((frame, nearest))
         return members
 
-    def _smooth(self, track: _Track, data: BallTrajectoryInput) -> list[BallPosition]:
+    def _find_bounce(self, track: _Track, fps: float) -> tuple[float, Array] | None:
+        """Return the exact frame and position of the first bounce.
+
+        Seen from behind, the falling ball moves down the image until it bounces and then moves
+        up at once. A curve with one sharp bend is fitted around each point to find that moment.
+        """
+        frames = np.array(track.frames, dtype=np.float64)
+        window = max(BOUNCE_WINDOW_SECONDS * fps, MIN_BOUNCE_WINDOW_FRAMES)
+        candidates: list[float] = []
+        for frame in frames:
+            if self._is_bounce(frames, track.points, frame, window, fps):
+                candidates.append(float(frame))
+            elif candidates:
+                break
+        if not candidates:
+            return None
+        center = (candidates[0] + candidates[-1]) / 2
+        near = np.abs(frames - center) <= window
+        fits = []
+        for moment in np.arange(candidates[0] - 1, candidates[-1] + 1, BOUNCE_STEP_FRAMES):
+            fit, error = self._fit_bend(frames[near], track.points[near], float(moment))
+            fits.append((float(error.sum()), float(moment), fit[0]))
+        _, exact_frame, position = min(fits, key=lambda item: item[0])
+        return exact_frame, position
+
+    def _is_bounce(
+        self, frames: Array, points: Array, frame: float, window: float, fps: float
+    ) -> bool:
+        near = np.abs(frames - frame) <= window
+        before, after = np.sum(frames[near] < frame), np.sum(frames[near] > frame)
+        if min(before, after) < MIN_POINTS_PER_SIDE:
+            return False
+        fit, error = self._fit_bend(frames[near], points[near], frame)
+        speed_before, turn = fit[1, 1] * fps, fit[3, 1] * fps
+        if not speed_before > 0 > speed_before + turn:
+            return False
+        # Random pixel errors also bend the curve, so the turn must be much larger than that.
+        turn_weights = np.linalg.pinv(self._build_design(frames[near] - frame))[3]
+        freedom = max(len(turn_weights) - 4, 1)
+        fit_error = max(float(np.sqrt(error[1] / freedom)), MIN_FIT_ERROR)
+        turn_error = fit_error * float(np.linalg.norm(turn_weights)) * fps
+        return bool(-turn > max(MIN_BOUNCE_TURN, MIN_TURN_ERRORS * turn_error))
+
+    @classmethod
+    def _fit_bend(cls, frames: Array, points: Array, moment: float) -> tuple[Array, Array]:
+        """Fit a parabola whose slope changes at `moment`.
+
+        The rows of the fit are position, slope before, curvature and change of slope. Also
+        returns the squared error for x and y.
+        """
+        design = cls._build_design(frames - moment)
+        fit = np.linalg.pinv(design) @ points
+        return fit, np.sum((design @ fit - points) ** 2, axis=0)
+
+    @staticmethod
+    def _build_design(offset: Array) -> Array:
+        return np.column_stack([np.ones_like(offset), offset, offset**2, np.maximum(offset, 0.0)])
+
+    def _smooth(
+        self, track: _Track, bounce: tuple[float, Array] | None, data: BallTrajectoryInput
+    ) -> list[BallPosition]:
+        """Smooth the path before and after the bounce separately, so the bend stays sharp."""
         measured = dict(zip(track.frames, track.points, strict=True))
-        frames = range(track.frames[0], track.frames[-1] + 1)
-        path = KalmanFilter.smooth([measured.get(frame) for frame in frames], 1 / data.fps)
-        return [
-            BallPosition(
-                frame_index=frame,
-                x=float(point[0]) * data.frame_height,
-                y=float(point[1]) * data.frame_height,
-                is_detected=frame in measured,
+        split = np.inf if bounce is None else bounce[0]
+        positions: list[BallPosition] = []
+        for part in (
+            [frame for frame in track.frames if frame <= split],
+            [frame for frame in track.frames if frame > split],
+        ):
+            if not part:
+                continue
+            frames = range(part[0], part[-1] + 1)
+            path = KalmanFilter.smooth([measured.get(frame) for frame in frames], 1 / data.fps)
+            positions.extend(
+                BallPosition(
+                    frame_index=frame,
+                    x=float(point[0]) * data.frame_height,
+                    y=float(point[1]) * data.frame_height,
+                    is_detected=frame in measured,
+                )
+                for frame, point in zip(frames, path, strict=True)
             )
-            for frame, point in zip(frames, path, strict=True)
-        ]
+        return positions
+
+    @staticmethod
+    def _to_bounce(bounce: tuple[float, Array] | None, frame_height: int) -> BallBounce | None:
+        if bounce is None:
+            return None
+        exact_frame, position = bounce
+        x, y = (position * frame_height).tolist()
+        return BallBounce(
+            frame_index=round(exact_frame), exact_frame=exact_frame, position=ImagePoint(x=x, y=y)
+        )
 
     @staticmethod
     def _get_point(frame: BallFrame, item: int, frame_height: int) -> Array:
