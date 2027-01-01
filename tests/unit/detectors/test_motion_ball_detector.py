@@ -93,6 +93,11 @@ def scene() -> list[VideoFrame]:
     return make_scene(DELIVERY, FPS)
 
 
+@pytest.fixture(scope="module")
+def white_balls(scene: list[VideoFrame]) -> list[BallFrame]:
+    return detect(scene, make_scene_region())
+
+
 def test_detect_when_small_blob_moves_returns_its_center_and_size() -> None:
     results = detect(make_frames([(60, 50, 5, 5)]))
 
@@ -130,21 +135,19 @@ def test_detect_when_background_flickers_reports_no_movement() -> None:
 
 
 def test_detect_when_ball_is_filmed_finds_it_despite_trees_and_bowler(
-    scene: list[VideoFrame],
+    white_balls: list[BallFrame],
 ) -> None:
-    results = detect(scene, make_scene_region())
-
     frames_in_flight = round(18 / (100 / 3.6) * FPS)
-    assert count_found(results) >= 0.9 * frames_in_flight
-    others = sum(len(result.detections) for result in results) - count_found(results)
-    assert others < 2 * len(results)
+    assert count_found(white_balls) >= 0.9 * frames_in_flight
+    others = sum(len(result.detections) for result in white_balls) - count_found(white_balls)
+    assert others < 2 * len(white_balls)
 
 
-@pytest.mark.parametrize("white_filter", [WHITE_FILTER, None], ids=["white filter", "any color"])
+@pytest.mark.parametrize("has_white_filter", [True, False])
 def test_detect_when_used_with_tracker_measures_average_speed(
-    scene: list[VideoFrame], white_filter: WhiteFilter | None
+    scene: list[VideoFrame], white_balls: list[BallFrame], has_white_filter: bool
 ) -> None:
-    balls = detect(scene, make_scene_region(), white_filter)
+    balls = white_balls if has_white_filter else detect(scene, make_scene_region(), None)
 
     trajectory = BallTrajectoryAnalyzer().analyze(
         BallTrajectoryInput(frames=balls, fps=FPS, frame_height=SCENE_HEIGHT)

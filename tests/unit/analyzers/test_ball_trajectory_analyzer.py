@@ -138,3 +138,66 @@ def test_analyze_when_ball_is_a_full_toss_finds_no_bounce() -> None:
 
     assert result.positions
     assert result.bounce is None
+
+
+def make_object_frames(points: list[tuple[float, float]], sizes: list[float]) -> list[BallFrame]:
+    return [
+        BallFrame(
+            frame_index=index, detections=[BallDetection(x=x, y=y, size=size, confidence=0.9)]
+        )
+        for index, ((x, y), size) in enumerate(zip(points, sizes, strict=True))
+    ]
+
+
+def test_analyze_when_object_does_not_move_away_ignores_it() -> None:
+    points = [(500 + 5.0 * index, 400 + 3.0 * index) for index in range(60)]
+    shrinking = [20 / (1 + 0.05 * index) for index in range(60)]
+
+    assert analyze(make_object_frames(points, shrinking)).positions
+    assert not analyze(make_object_frames(points, [10.0] * 60)).positions
+    assert not analyze(make_object_frames(points, shrinking[::-1])).positions
+
+
+def test_analyze_when_object_moves_back_and_forth_ignores_it() -> None:
+    points = [(600 + 40 * np.sin(0.8 * index), 400.0) for index in range(60)]
+    shrinking = [20 / (1 + 0.05 * index) for index in range(60)]
+
+    assert not analyze(make_object_frames(points, shrinking)).positions
+
+
+def add_flicker(frames: list[BallFrame], count: int, seed: int) -> None:
+    """Add false balls of random place and size, like leaves in the wind."""
+    rng = np.random.default_rng(seed)
+    for frame in frames:
+        frame.detections.extend(
+            BallDetection(
+                x=rng.uniform(500, 1300),
+                y=rng.uniform(280, 420),
+                size=rng.uniform(2, 12),
+                confidence=0.9,
+            )
+            for _ in range(count)
+        )
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_analyze_when_trees_flicker_at_random_finds_no_ball(seed: int) -> None:
+    frames = [BallFrame(frame_index=index) for index in range(120)]
+    add_flicker(frames, count=6, seed=seed)
+
+    assert not analyze(frames).positions
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_analyze_when_trees_flicker_around_the_ball_still_follows_it(seed: int) -> None:
+    delivery = Delivery()
+    frames = make_ball_frames(delivery, 120, noise=0.5)
+    add_flicker(frames, count=3, seed=seed)
+
+    result = analyze(frames)
+
+    assert np.median(measure_path_errors(result, delivery)) < 2
+    assert result.bounce is not None
+    assert (result.bounce.exact_frame - RELEASE_FRAME) / 120 == pytest.approx(
+        delivery.flight_seconds, abs=0.02
+    )
