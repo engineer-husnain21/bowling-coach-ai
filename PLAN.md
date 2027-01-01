@@ -29,7 +29,7 @@ Stop at the end of every phase for review.
 - [x] `feat(detectors): add pose detector protocol`
 - [x] `feat(detectors): add yolo pose detector`
 - [x] `test(detectors): add pose detector tests with fake model`
-- [ ] `feat(analyzers): add base analyzer`
+- [x] `feat(analyzers): add base analyzer`
 - [ ] `feat(analyzers): add elbow angle calculation to arm action analyzer`
 - [ ] `feat(analyzers): add icc 15 degree extension check`
 - [ ] `test(analyzers): add arm action analyzer tests`
