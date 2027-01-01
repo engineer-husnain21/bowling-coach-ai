@@ -8,6 +8,9 @@ dependencies = [
     "numpy>=2.6.0",
     "opencv-python>=5.1.0.95",
     "pydantic-settings>=2.16.4",
+    "torch>=2.16.0",
+    "torchvision>=0.29.2",
+    "ultralytics>=8.4.271",
 ]
 
 [dependency-groups]
@@ -33,6 +36,21 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 
+# Reading the source of these large packages makes type checks very slow.
+[[tool.mypy.overrides]]
+module = ["torch.*", "ultralytics.*"]
+follow_imports = "skip"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+# Linux wheels on PyPI bundle CUDA, so use the much smaller CPU builds there.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
+torchvision = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
