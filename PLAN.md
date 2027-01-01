@@ -34,7 +34,7 @@ Stop at the end of every phase for review.
 - [x] `feat(analyzers): add icc 15 degree extension check`
 - [x] `test(analyzers): add arm action analyzer tests`
 - [x] `feat(analyzers): add release frame analyzer`
-- [ ] `test(analyzers): add release frame analyzer tests`
+- [x] `test(analyzers): add release frame analyzer tests`
 - [ ] `feat(renderers): add skeleton overlay renderer`
 - [ ] `feat(repositories): add video repository for reading and saving files`
 - [ ] `feat(orchestrators): add bowling analysis orchestrator for phase 1`
