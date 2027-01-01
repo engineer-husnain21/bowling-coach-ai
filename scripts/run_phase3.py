@@ -21,7 +21,10 @@ from app.analyzers.release_frame_analyzer import ReleaseFrameAnalyzer
 from app.core.config import Settings, get_settings
 from app.core.exceptions import BowlingCoachError, NotFoundError
 from app.core.logging import configure_logging, get_logger
+from app.detectors.ball_detector import BallDetector
+from app.detectors.motion_ball_detector import MotionBallDetector
 from app.detectors.person_tracker import BowlerChoice
+from app.detectors.white_filter import WhiteFilter
 from app.detectors.yolo_ball_detector import YoloBallDetector
 from app.orchestrators.ball_analysis_orchestrator import BallAnalysisOrchestrator
 from app.preprocessors.video_stabilizer_preprocessor import VideoStabilizerPreprocessor
@@ -61,17 +64,28 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def build_ball_detector(settings: Settings) -> BallDetector:
+    if settings.ball_detector == "yolo":
+        return YoloBallDetector(
+            settings.ball_model_path,
+            settings.ball_confidence_threshold,
+            settings.ball_image_size,
+            settings.ball_class_id,
+        )
+    white_filter = WhiteFilter(
+        settings.ball_white_max_saturation, settings.ball_white_min_brightness
+    )
+    return MotionBallDetector(
+        settings.ball_motion_min_difference, white_filter if settings.ball_white_filter else None
+    )
+
+
 def build_orchestrator(settings: Settings) -> BallAnalysisOrchestrator:
     return BallAnalysisOrchestrator(
         frame_extractor=build_frame_extractor(settings),
         stabilizer=VideoStabilizerPreprocessor(settings.stabilizer_smoothing_seconds),
         pose_detector=build_pose_detector(settings, BowlerChoice.LARGEST),
-        ball_detector=YoloBallDetector(
-            settings.ball_model_path,
-            settings.ball_confidence_threshold,
-            settings.ball_image_size,
-            settings.ball_class_id,
-        ),
+        ball_detector=build_ball_detector(settings),
         pitch_calibration_analyzer=PitchCalibrationAnalyzer(),
         keypoint_smoothing_analyzer=build_keypoint_smoother(settings),
         release_frame_analyzer=ReleaseFrameAnalyzer(settings.min_keypoint_confidence),
@@ -118,7 +132,10 @@ async def analyze_video(
 def log_summary(report: BallAnalysisReport) -> None:
     logger.info("Estimated release: frame %s", report.release.frame_index)
     if not report.trajectory.positions:
-        logger.warning("The ball was not found. Try better light or a higher video resolution.")
+        logger.warning(
+            "The ball was not found. Check that the camera was still and that the ball is white, "
+            "or change the BALL_ settings."
+        )
         return
     bounce = report.trajectory.bounce
     if bounce is None:

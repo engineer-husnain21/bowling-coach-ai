@@ -101,11 +101,12 @@ Keep the camera completely still while recording, because points are marked on t
 What works now, from a view B video:
 
 - Release and bounce, both found in the same video
+- Ball detection by movement, made for a white ball, only in the area above the pitch
 - Ball path, with false detections removed and missed frames filled
 - **Average speed (release to bounce)**. This is not the release speed, which is higher because the ball slows down in the air.
 - Line and length on a pitch map
 
-**Results on real bowling videos are not available yet.** In simulated deliveries at 120 fps, with 1 to 2 px of noise and 20 to 30% of ball positions missing, the bounce was found in 58 of 60 cases and the speed was at most 4.6 km/h off. Those tests assume that the ball is detected and that the release frame and position are exact.
+**Results on real bowling videos are not available yet.** In simulated deliveries at 120 fps, with 1 to 2 px of noise and 20 to 30% of ball positions missing, the bounce was found in 58 of 60 cases and the speed was at most 4.6 km/h off. Those tests assume that the ball is detected and that the release frame and position are exact. In separate rendered videos with trees and a bowler, the motion detector saw the white ball in at least 97% of the frames.
 
 ### Run it
 
@@ -134,7 +135,9 @@ uv run python scripts/run_phase3.py path/to/view_b.mp4 --arm right --batter righ
 - Elbow angles come from a single 2D side-on camera, so they are an approximation. The comparison with the ICC 15° limit is coaching guidance only, never an official ICC verdict.
 - Small errors in the detected joints can still change the elbow extension by several degrees after smoothing, most of all in low frame rate videos.
 - The no-ball check uses the ankle, not the heel, so it answers "too close to call" within a margin (10 cm by default, `NO_BALL_MARGIN_CM`). It is not an umpiring decision. Set `BOWLER_HEIGHT_CM` for each bowler.
-- The pretrained model will probably not see the ball in view B. With 1280 px wide frames the ball is about 11 px wide at release and 4 px at the bounce. In a quick check with drawn balls, the model only found those of 12 px or more, and enlarging the image did not help. Real videos will need another ball detector.
+- The ball is found by its movement, which needs a completely still camera and a ball that stands out from the background. This has been tested on rendered scenes with swaying trees and a moving bowler, not on real footage.
+- With the white filter off (`BALL_WHITE_FILTER=false`), the bowler's hands can be mistaken for the ball when no ball is visible.
+- The YOLO detector (`BALL_DETECTOR=yolo`) is an alternative for larger balls. In a quick check with drawn balls it only found those of 12 px or more, while a real ball is about 4 px wide at the bounce in 1280 px frames.
 - The average speed (release to bounce) assumes that the ball is released 1.5 m past the bowling crease (`RELEASE_POSITION_METERS`). Being 0.5 m off changes the result by about 4%.
 - A full toss has no bounce, so it has no average speed (release to bounce) and no pitch map.
 - The release frame is estimated from the bowling arm, not from the ball.

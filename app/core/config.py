@@ -24,6 +24,11 @@ class Settings(BaseSettings):
 
     pose_model_path: Path = Path("weights/yolo11s-pose.pt")
     pose_confidence_threshold: float = Field(default=0.25, ge=0, le=1)
+    ball_detector: Literal["motion", "yolo"] = "motion"
+    ball_motion_min_difference: int = Field(default=25, gt=0, le=255)
+    ball_white_filter: bool = True
+    ball_white_max_saturation: int = Field(default=80, ge=0, le=255)
+    ball_white_min_brightness: int = Field(default=150, ge=0, le=255)
     ball_model_path: Path = Path("weights/yolo11s.pt")
     ball_class_id: int = Field(default=32, ge=0)
     ball_confidence_threshold: float = Field(default=0.1, ge=0, le=1)

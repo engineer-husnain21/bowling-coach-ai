@@ -3,6 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from app.core.config import Settings
+from app.detectors.ball_detector import BallDetector
+from app.detectors.motion_ball_detector import MotionBallDetector
+from app.detectors.yolo_ball_detector import YoloBallDetector
 from app.repositories.video_repository import VideoRepository
 from app.schemas.ball import BallBounce, BallPosition, BallTrajectoryOutput
 from app.schemas.ball_analysis import BallAnalysisInput, BallAnalysisOutput, BallAnalysisReport
@@ -11,7 +15,7 @@ from app.schemas.marked_image import ImagePoint
 from app.schemas.pitch_map import BallLength, BallLine, BatterHand, PitchMapOutput
 from app.schemas.pose_frame import BowlingArm
 from app.schemas.release_frame import ReleaseFrameOutput
-from scripts.run_phase3 import log_summary, main
+from scripts.run_phase3 import build_ball_detector, log_summary, main
 from tests.unit.factories import make_video
 from tests.unit.view_b_camera import make_corners
 
@@ -118,3 +122,14 @@ def test_log_summary_when_ball_was_not_found_says_so(messages: list[str]) -> Non
     log_summary(make_report(has_ball=False))
 
     assert messages[-1].startswith("The ball was not found")
+
+
+@pytest.mark.parametrize(
+    ("name", "detector_type"), [("motion", MotionBallDetector), ("yolo", YoloBallDetector)]
+)
+def test_build_ball_detector_when_setting_changes_returns_that_detector(
+    name: str, detector_type: type[BallDetector]
+) -> None:
+    settings = Settings(_env_file=None, ball_detector=name)
+
+    assert type(build_ball_detector(settings)) is detector_type
