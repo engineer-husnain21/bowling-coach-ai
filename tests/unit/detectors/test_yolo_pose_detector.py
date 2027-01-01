@@ -3,27 +3,16 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from numpy.typing import NDArray
 
 from app.core.exceptions import DetectionError
 from app.detectors.person_tracker import BowlerChoice
 from app.detectors.yolo_pose_detector import YoloPoseDetector
 from app.schemas.pose_frame import KeypointName
+from tests.unit.detectors.fake_tensor import FakeTensor
 from tests.unit.factories import make_video
 
 WEIGHTS = Path("fake.pt")
 Box = tuple[float, float, float, float]
-
-
-class FakeTensor:
-    def __init__(self, values: NDArray[np.float32]) -> None:
-        self._values = values
-
-    def __len__(self) -> int:
-        return len(self._values)
-
-    def cpu(self) -> NDArray[np.float32]:
-        return self._values
 
 
 class FakeYoloModel:
