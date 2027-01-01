@@ -25,7 +25,7 @@ Stop at the end of every phase for review.
 - [x] `feat(preprocessors): add base preprocessor`
 - [x] `feat(preprocessors): add frame extraction preprocessor`
 - [x] `feat(preprocessors): add optical flow video stabilizer`
-- [ ] `test(preprocessors): add stabilizer unit tests`
+- [x] `test(preprocessors): add stabilizer unit tests`
 - [ ] `feat(detectors): add pose detector protocol`
 - [ ] `feat(detectors): add yolo pose detector`
 - [ ] `test(detectors): add pose detector tests with fake model`
