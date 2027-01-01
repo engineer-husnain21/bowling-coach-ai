@@ -15,6 +15,10 @@ MIN_TRAVEL = 0.04
 # as a share of the first distance per second. A running bowler stays below it.
 MIN_DISTANCE_GROWTH = 1.0
 
+# How much further away the ball must be at the end, also as a share of the first distance. A
+# swinging hand can change its size quickly, but it stays with the bowler.
+MIN_TOTAL_GROWTH = 0.5
+
 # Share of short steps that continue in the direction of the step before. A bounce turns only one.
 MIN_STEADY_SHARE = 0.7
 STEP_SECONDS = 0.035
@@ -31,12 +35,14 @@ class BallTrack:
 
     def is_ball(self, fps: float) -> bool:
         """Check that the object flies down the pitch: for long enough, steadily and away."""
+        seconds = (self.frames[-1] - self.frames[0]) / fps
         travel = float(np.linalg.norm(np.ptp(self.points, axis=0)))
         return (
             len(self.frames) >= MIN_DETECTIONS
-            and self.frames[-1] - self.frames[0] >= MIN_TRACK_SECONDS * fps
+            and seconds >= MIN_TRACK_SECONDS
             and travel >= MIN_TRAVEL
-            and self._measure_distance_growth(fps) >= MIN_DISTANCE_GROWTH
+            and self._measure_distance_growth(fps)
+            >= max(MIN_DISTANCE_GROWTH, MIN_TOTAL_GROWTH / seconds)
             and self._measure_steadiness(fps) >= MIN_STEADY_SHARE
         )
 
