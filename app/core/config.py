@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     pose_model_path: Path = Path("weights/yolo11s-pose.pt")
     pose_confidence_threshold: float = Field(default=0.25, ge=0, le=1)
     min_keypoint_confidence: float = Field(default=0.5, ge=0, le=1)
+    keypoint_max_gap_seconds: float = Field(default=0.04, ge=0)
+    keypoint_smoothing_window_seconds: float = Field(default=0.12, gt=0)
+    keypoint_smoothing_polynomial_order: int = Field(default=2, ge=1, le=5)
 
 
 @lru_cache
