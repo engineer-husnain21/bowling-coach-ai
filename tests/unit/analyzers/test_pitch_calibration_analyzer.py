@@ -3,8 +3,8 @@ import pytest
 
 from app.analyzers.pitch_calibration_analyzer import PitchCalibrationAnalyzer
 from app.core.exceptions import InvalidInputError
+from app.schemas.marked_image import ImagePoint
 from app.schemas.pitch_calibration import (
-    ImagePoint,
     PitchCalibration,
     PitchCalibrationInput,
     PitchCorners,

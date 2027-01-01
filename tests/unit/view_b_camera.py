@@ -2,10 +2,10 @@
 
 import math
 
+from app.schemas.marked_image import ImagePoint
 from app.schemas.pitch_calibration import (
     PITCH_LENGTH_METERS,
     PITCH_WIDTH_METERS,
-    ImagePoint,
     PitchCorners,
 )
 

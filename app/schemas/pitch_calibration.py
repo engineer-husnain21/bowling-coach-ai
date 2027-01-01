@@ -1,17 +1,12 @@
 import numpy as np
 from pydantic import BaseModel, Field
 
+from app.schemas.marked_image import ImagePoint, MarkedImage
+
 PITCH_LENGTH_METERS = 20.12
 PITCH_WIDTH_METERS = 3.05
 
 Row = tuple[float, float, float]
-
-
-class ImagePoint(BaseModel):
-    """A position in an image, in pixels. The y axis points down."""
-
-    x: float
-    y: float
 
 
 class PitchPoint(BaseModel):
@@ -25,19 +20,17 @@ class PitchPoint(BaseModel):
     y: float
 
 
-class PitchCorners(BaseModel):
+class PitchCorners(MarkedImage):
     """The pitch corners in view B: filmed from behind the bowler's stumps, slightly raised.
 
     Each corner is where the edge of the pitch meets the line of the stumps at that end. Left and
-    right are as seen in the image. The image size allows use on a resized copy of the video.
+    right are as seen in the image.
     """
 
     bowler_left: ImagePoint
     bowler_right: ImagePoint
     batter_left: ImagePoint
     batter_right: ImagePoint
-    image_width: int = Field(gt=0)
-    image_height: int = Field(gt=0)
 
 
 class PitchCalibrationInput(BaseModel):

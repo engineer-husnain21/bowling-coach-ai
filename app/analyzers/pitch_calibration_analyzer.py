@@ -12,9 +12,6 @@ from app.schemas.pitch_calibration import (
     PitchCorners,
 )
 
-# Resizing rounds to whole pixels, so the two shapes may differ slightly.
-MAX_ASPECT_RATIO_DIFFERENCE = 0.01
-
 HALF_WIDTH = PITCH_WIDTH_METERS / 2
 
 
@@ -24,20 +21,14 @@ class PitchCalibrationAnalyzer(BaseAnalyzer[PitchCalibrationInput, PitchCalibrat
     def analyze(self, data: PitchCalibrationInput) -> PitchCalibration:
         corners = data.corners
         self._check_view(corners)
-        scale_x = data.frame_width / corners.image_width
-        scale_y = data.frame_height / corners.image_height
-        if abs(scale_x / scale_y - 1) > MAX_ASPECT_RATIO_DIFFERENCE:
-            raise InvalidInputError(
-                "The pitch corners were marked on an image with a different shape than the video"
-            )
-
         marked = (
             corners.bowler_left,
             corners.bowler_right,
             corners.batter_right,
             corners.batter_left,
         )
-        image = np.array([(p.x * scale_x, p.y * scale_y) for p in marked], dtype=np.float32)
+        points = [corners.to_frame(p, data.frame_width, data.frame_height) for p in marked]
+        image = np.array([(point.x, point.y) for point in points], dtype=np.float32)
         pitch = np.array(
             [
                 (-HALF_WIDTH, 0),
