@@ -39,3 +39,7 @@ def test_env_example_when_compared_to_settings_lists_every_variable() -> None:
     listed = {line.split("=")[0] for line in lines if line and not line.startswith("#")}
 
     assert listed == {name.upper() for name in Settings.model_fields}
+
+
+def test_settings_when_loaded_from_env_example_matches_defaults() -> None:
+    assert Settings(_env_file=ENV_EXAMPLE) == Settings(_env_file=None)

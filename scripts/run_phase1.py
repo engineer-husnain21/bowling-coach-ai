@@ -1,10 +1,13 @@
 """Analyze one local bowling video.
 
 Usage: uv run python scripts/run_phase1.py path/to/video.mp4 --arm right
+
+Add --capture-fps 240 for slow-motion videos whose file says 30 fps.
 """
 
 import argparse
 import asyncio
+import math
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -27,6 +30,16 @@ from app.schemas.pose_frame import BowlingArm
 logger = get_logger("run_phase1")
 
 
+def parse_fps(text: str) -> float:
+    try:
+        fps = float(text)
+    except ValueError:
+        fps = math.nan
+    if not math.isfinite(fps) or fps <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive number, not {text!r}")
+    return fps
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Analyze the arm action in one bowling video.")
     parser.add_argument("video", type=Path, help="path to the video file")
@@ -36,6 +49,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         choices=list(BowlingArm),
         default=BowlingArm.RIGHT,
         help="bowling arm (default: right)",
+    )
+    parser.add_argument(
+        "--capture-fps",
+        type=parse_fps,
+        help="real capture rate of a slow-motion video (default: CAPTURE_FPS, then the file's fps)",
     )
     parser.add_argument(
         "--output-dir", type=Path, help="where to save results (default: OUTPUTS_DIR)"
@@ -70,9 +88,12 @@ async def analyze_video(
     arm: BowlingArm,
     orchestrator: BowlingAnalysisOrchestrator,
     repository: VideoRepository,
+    capture_fps: float | None = None,
 ) -> BowlingAnalysisReport:
     video_path = await repository.get_video_path(video)
-    output = await orchestrator.run(BowlingAnalysisInput(video_path=video_path, arm=arm))
+    output = await orchestrator.run(
+        BowlingAnalysisInput(video_path=video_path, arm=arm, capture_fps=capture_fps)
+    )
     saved_video = await repository.save_video(
         output.annotated_video, f"{video_path.stem}_annotated"
     )
@@ -107,9 +128,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = get_settings()
     configure_logging(settings.log_level)
     repository = VideoRepository(args.output_dir or settings.outputs_dir)
+    capture_fps = args.capture_fps or settings.capture_fps
     try:
         report = asyncio.run(
-            analyze_video(args.video, args.arm, build_orchestrator(settings), repository)
+            analyze_video(
+                args.video, args.arm, build_orchestrator(settings), repository, capture_fps
+            )
         )
     except BowlingCoachError as error:
         logger.error("%s", error)

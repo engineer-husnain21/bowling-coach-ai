@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from app.core.config import Settings
 from app.repositories.video_repository import VideoRepository
 from app.schemas.arm_action import ArmActionOutput
 from app.schemas.bowling_analysis import (
@@ -12,12 +13,16 @@ from app.schemas.bowling_analysis import (
 )
 from app.schemas.pose_frame import BowlingArm
 from app.schemas.release_frame import ReleaseFrameOutput
-from scripts.run_phase1 import analyze_video, main, parse_args
+from scripts.run_phase1 import analyze_video, log_summary, main, parse_args
 from tests.unit.factories import make_video
 
 
 class FakeOrchestrator:
+    def __init__(self) -> None:
+        self.inputs: list[BowlingAnalysisInput] = []
+
     async def run(self, data: BowlingAnalysisInput) -> BowlingAnalysisOutput:
+        self.inputs.append(data)
         video = make_video()
         report = BowlingAnalysisReport(
             metadata=video.metadata,
@@ -57,3 +62,51 @@ def test_main_when_video_is_missing_returns_error_code(tmp_path: Path) -> None:
 def test_main_when_arm_is_invalid_exits_with_usage_error() -> None:
     with pytest.raises(SystemExit):
         main(["clip.mp4", "--arm", "middle"])
+
+
+@pytest.mark.parametrize("value", ["0", "-30", "fast", "nan", "inf"])
+def test_parse_args_when_capture_fps_is_invalid_exits_with_usage_error(value: str) -> None:
+    with pytest.raises(SystemExit):
+        parse_args(["clip.mp4", f"--capture-fps={value}"])
+
+
+@pytest.mark.parametrize(
+    ("flag", "setting", "expected"),
+    [([], None, None), ([], 120.0, 120.0), (["--capture-fps", "240"], 120.0, 240.0)],
+)
+def test_main_when_flag_and_setting_are_given_prefers_the_flag(
+    flag: list[str],
+    setting: float | None,
+    expected: float | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    video = tmp_path / "clip.mp4"
+    video.touch()
+    orchestrator = FakeOrchestrator()
+    settings = Settings(_env_file=None, capture_fps=setting, outputs_dir=tmp_path / "results")
+    monkeypatch.setattr("scripts.run_phase1.get_settings", lambda: settings)
+    monkeypatch.setattr("scripts.run_phase1.build_orchestrator", lambda _: orchestrator)
+
+    assert main([str(video), *flag]) == 0
+    assert orchestrator.inputs[0].capture_fps == expected
+
+
+def test_log_summary_when_video_is_slow_motion_reports_real_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    messages: list[str] = []
+    monkeypatch.setattr(
+        "scripts.run_phase1.logger.info",
+        lambda message, *args: messages.append(message % args if args else message),
+    )
+    report = BowlingAnalysisReport(
+        metadata=make_video(fps=240).metadata,
+        arm=BowlingArm.RIGHT,
+        release=ReleaseFrameOutput(frame_index=120),
+        arm_action=ArmActionOutput(elbow_angles=[]),
+    )
+
+    log_summary(report)
+
+    assert messages[0] == "Estimated release: frame 120 (0.50 s)"

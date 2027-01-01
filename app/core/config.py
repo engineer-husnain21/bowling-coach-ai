@@ -9,12 +9,15 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Application settings, read from environment variables and `.env`."""
 
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", env_ignore_empty=True, extra="ignore"
+    )
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     raw_videos_dir: Path = Path("data/raw_videos")
     outputs_dir: Path = Path("outputs")
 
+    capture_fps: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     max_frame_side: int = Field(default=1280, gt=0)
     max_frame_count: int = Field(default=600, gt=0)
     stabilizer_smoothing_seconds: float = Field(default=0.5, ge=0)

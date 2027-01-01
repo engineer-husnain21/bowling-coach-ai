@@ -43,6 +43,18 @@ Two files are saved in `outputs/`:
 
 Settings such as the model and the maximum video length are listed in [.env.example](.env.example). Copy it to `.env` to change them.
 
+### Slow-motion videos
+
+Phones often save 120 or 240 fps recordings as a 30 fps file, which makes every time and speed wrong. Give the real capture rate to correct this:
+
+```
+uv run python scripts/run_phase1.py path/to/video.mp4 --capture-fps 240
+```
+
+You can also set `CAPTURE_FPS` in `.env`. The flag wins over the setting. The script shows the file's fps and the fps it used before it reads the frames.
+
+A 240 fps clip reaches the 600-frame limit after 2.5 seconds. Raise `MAX_FRAME_COUNT` for longer clips if you have enough memory.
+
 ### Filming tips
 
 - Film side-on, with the whole bowler in view from run-up to follow-through.
