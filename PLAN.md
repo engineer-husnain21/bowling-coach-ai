@@ -71,7 +71,7 @@ Stop at the end of every phase for review.
 - [x] `test(analyzers): add pitch map analyzer tests`
 - [x] `feat(renderers): add ball trajectory overlay renderer`
 - [x] `feat(renderers): add pitch map renderer`
-- [ ] `feat(orchestrators): add ball and pitch steps to orchestrator`
+- [x] `feat(orchestrators): add ball and pitch steps to orchestrator`
 - [ ] `docs: add speed and pitch map results to readme`
 
 ## Phase 4: AI coach and voice
