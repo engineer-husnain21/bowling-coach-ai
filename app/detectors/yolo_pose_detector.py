@@ -8,20 +8,13 @@ from numpy.typing import NDArray
 from app.core.exceptions import DetectionError
 from app.core.logging import get_logger
 from app.detectors.person_tracker import BowlerChoice, PersonTracker
+from app.detectors.yolo_model import load_yolo_model
 from app.schemas.pose_frame import Keypoint, KeypointName, PoseFrame
 from app.schemas.video import Image, VideoFrame
 
 Array = NDArray[np.float64]
 
 logger = get_logger(__name__)
-
-
-def load_yolo_model(weights_path: Path) -> Any:  # noqa: ANN401
-    """Load YOLO weights. Official weights are downloaded when the file is missing."""
-    from ultralytics import YOLO  # Imported here because it is slow to load.
-
-    weights_path.parent.mkdir(parents=True, exist_ok=True)
-    return YOLO(str(weights_path))
 
 
 class YoloPoseDetector:

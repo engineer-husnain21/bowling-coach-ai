@@ -24,6 +24,11 @@ class Settings(BaseSettings):
 
     pose_model_path: Path = Path("weights/yolo11s-pose.pt")
     pose_confidence_threshold: float = Field(default=0.25, ge=0, le=1)
+    ball_model_path: Path = Path("weights/yolo11s.pt")
+    ball_class_id: int = Field(default=32, ge=0)
+    ball_confidence_threshold: float = Field(default=0.1, ge=0, le=1)
+    ball_image_size: int = Field(default=1280, gt=0)
+
     min_keypoint_confidence: float = Field(default=0.5, ge=0, le=1)
     keypoint_max_gap_seconds: float = Field(default=0.04, ge=0)
     keypoint_smoothing_window_seconds: float = Field(default=0.12, gt=0)
