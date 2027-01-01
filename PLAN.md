@@ -64,7 +64,7 @@ Stop at the end of every phase for review.
 - [x] `test(detectors): add ball detector tests with fake model`
 - [x] `feat(analyzers): add kalman filter ball trajectory analyzer`
 - [x] `feat(analyzers): add bounce frame detection`
-- [ ] `test(analyzers): add trajectory analyzer tests`
+- [x] `test(analyzers): add trajectory analyzer tests`
 - [ ] `feat(analyzers): add ball speed analyzer`
 - [ ] `test(analyzers): add ball speed analyzer tests`
 - [ ] `feat(analyzers): add pitch map analyzer for line and length`
