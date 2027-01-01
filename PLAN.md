@@ -31,7 +31,7 @@ Stop at the end of every phase for review.
 - [x] `test(detectors): add pose detector tests with fake model`
 - [x] `feat(analyzers): add base analyzer`
 - [x] `feat(analyzers): add elbow angle calculation to arm action analyzer`
-- [ ] `feat(analyzers): add icc 15 degree extension check`
+- [x] `feat(analyzers): add icc 15 degree extension check`
 - [ ] `test(analyzers): add arm action analyzer tests`
 - [ ] `feat(analyzers): add release frame analyzer`
 - [ ] `test(analyzers): add release frame analyzer tests`
