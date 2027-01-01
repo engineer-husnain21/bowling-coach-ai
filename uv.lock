@@ -77,7 +77,7 @@ wheels = [
 [[package]]
 name = "bowling-coach-ai"
 version = "0.1.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "numpy" },
     { name = "opencv-python" },
