@@ -2,7 +2,7 @@
 
 Analyzes a video of a cricket bowler and gives coaching feedback.
 
-> **Status:** early development. Pose detection and arm action work on local videos. See [PLAN.md](PLAN.md) for what is done and what comes next.
+> **Status:** early development. Arm action, run-up, no-ball, average speed (release to bounce) and pitch map run on local videos, but have not been checked on real bowling footage yet. See [PLAN.md](PLAN.md) for what is done and what comes next.
 
 ## Pipeline
 
@@ -63,7 +63,7 @@ The default limit is 900 frames: 7.5 seconds at 120 fps, or 3.75 seconds at 240 
 | View | Where to stand | Used for |
 |---|---|---|
 | A | Side-on, level with the bowling crease, at 90° to the pitch | Elbow, release, run-up and no-ball |
-| B | Behind the bowler's stumps, slightly raised, with the whole pitch and both sets of stumps in view | Ball speed and pitch map (coming next) |
+| B | Behind the bowler's stumps, slightly raised, with the whole pitch and both sets of stumps in view | Average speed (release to bounce) and pitch map |
 
 View B needs the pitch corners marked once per video:
 
@@ -90,15 +90,51 @@ Keep the camera completely still while recording, because points are marked on t
 - Trim the clip to one delivery. The default limit is 900 frames.
 - Other people may be in view. The app follows the person who moves the most in view A, and the person who appears largest in view B.
 
-## Planned metrics
+## Phase 3: average speed (release to bounce) and pitch map
 
-- Ball trajectory and bounce point
-- Ball speed from release to bounce (km/h)
-- Pitch map (line and length)
+![Ball path, bounce and average speed on a synthetic delivery](docs/images/ball_trajectory_synthetic.gif)
+
+<img src="docs/images/pitch_map_synthetic.png" alt="Pitch map of the same synthetic delivery" width="260">
+
+*Both images use a simulated delivery, not real footage. The simulated ball averaged 112 km/h and bounced 6.5 m from the batter's stumps. The project's own code measured 114 km/h and 6.5 m.*
+
+What works now, from a view B video:
+
+- Release and bounce, both found in the same video
+- Ball path, with false detections removed and missed frames filled
+- **Average speed (release to bounce)**. This is not the release speed, which is higher because the ball slows down in the air.
+- Line and length on a pitch map
+
+**Results on real bowling videos are not available yet.** In simulated deliveries at 120 fps, with 1 to 2 px of noise and 20 to 30% of ball positions missing, the bounce was found in 58 of 60 cases and the speed was at most 4.6 km/h off. Those tests assume that the ball is detected and that the release frame and position are exact.
+
+### Run it
+
+Mark the pitch corners once, as described under [Two camera views](#two-camera-views), then:
+
+```
+uv run python scripts/run_phase3.py path/to/view_b.mp4 --arm right --batter right
+```
+
+`--batter` decides which side is off and which is leg. Three files are saved in `outputs/`:
+
+- `<video name>_ball.mp4`: the video with the ball path, bounce and average speed (release to bounce)
+- `<video name>_pitch_map.png`: the pitch map
+- `<video name>_ball_report.json`: all measurements
+
+| Length | Distance from the batter's stumps |
+|---|---|
+| Yorker | under 2 m |
+| Full | 2 to 6 m |
+| Good | 6 to 8 m |
+| Back of a length | 8 to 10 m |
+| Short | over 10 m |
 
 ## Limitations
 
 - Elbow angles come from a single 2D side-on camera, so they are an approximation. The comparison with the ICC 15° limit is coaching guidance only, never an official ICC verdict.
 - Small errors in the detected joints can still change the elbow extension by several degrees after smoothing, most of all in low frame rate videos.
 - The no-ball check uses the ankle, not the heel, so it answers "too close to call" within a margin (10 cm by default, `NO_BALL_MARGIN_CM`). It is not an umpiring decision. Set `BOWLER_HEIGHT_CM` for each bowler.
+- The pretrained model will probably not see the ball in view B. With 1280 px wide frames the ball is about 11 px wide at release and 4 px at the bounce. In a quick check with drawn balls, the model only found those of 12 px or more, and enlarging the image did not help. Real videos will need another ball detector.
+- The average speed (release to bounce) assumes that the ball is released at the bowling crease. Most bowlers release it 1 to 2 m further forward, which makes the result roughly 10% too high. Set `RELEASE_POSITION_METERS` to correct this.
+- A full toss has no bounce, so it has no average speed (release to bounce) and no pitch map.
 - The release frame is estimated from the bowling arm, not from the ball.

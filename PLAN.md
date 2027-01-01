@@ -73,7 +73,7 @@ Stop at the end of every phase for review.
 - [x] `feat(renderers): add pitch map renderer`
 - [x] `feat(orchestrators): add ball and pitch steps to orchestrator`
 - [x] `feat(scripts): add run_phase3 cli for view b videos`
-- [ ] `docs: add speed and pitch map results to readme`
+- [x] `docs: add speed and pitch map results to readme`
 
 ## Phase 4: AI coach and voice
 
