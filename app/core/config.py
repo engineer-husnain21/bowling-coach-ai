@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,9 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     raw_videos_dir: Path = Path("data/raw_videos")
     outputs_dir: Path = Path("outputs")
+
+    max_frame_side: int = Field(default=1280, gt=0)
+    max_frame_count: int = Field(default=600, gt=0)
 
 
 @lru_cache

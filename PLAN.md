@@ -23,7 +23,7 @@ Stop at the end of every phase for review.
 - [x] `feat(schemas): add video metadata and frame models`
 - [x] `feat(schemas): add keypoint and pose frame models`
 - [x] `feat(preprocessors): add base preprocessor`
-- [ ] `feat(preprocessors): add frame extraction preprocessor`
+- [x] `feat(preprocessors): add frame extraction preprocessor`
 - [ ] `feat(preprocessors): add optical flow video stabilizer`
 - [ ] `test(preprocessors): add stabilizer unit tests`
 - [ ] `feat(detectors): add pose detector protocol`
