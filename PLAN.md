@@ -11,7 +11,7 @@ Stop at the end of every phase for review.
 
 - [x] `chore: initialize repo with readme, gitignore and claude guide`
 - [x] `chore: add pyproject with ruff, mypy and pytest config`
-- [ ] `chore: add pre-commit hooks for ruff and mypy`
+- [x] `chore: add pre-commit hooks for ruff and mypy`
 - [ ] `chore: scaffold app and tests folders with init files`
 - [ ] `feat(core): add settings with pydantic-settings and env example`
 - [ ] `feat(core): add shared logger`
