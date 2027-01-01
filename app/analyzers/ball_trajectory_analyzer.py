@@ -142,11 +142,25 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
                         members = self._follow(pair, data)
                         if len(members) < MIN_DETECTIONS:
                             continue
-                        track = self._to_track(members, data.frame_height)
-                        if track.is_ball(data.fps):
-                            used.update((frame.frame_index, item) for frame, item in members)
-                            tracks.append(track)
+                        while members:
+                            track = self._to_track(members, data.frame_height)
+                            if track.is_ball(data.fps):
+                                used.update((frame.frame_index, item) for frame, item in members)
+                                tracks.append(track)
+                                break
+                            members = self._cut_at_last_gap(members)
         return tracks
+
+    @staticmethod
+    def _cut_at_last_gap(members: list[tuple[BallFrame, int]]) -> list[tuple[BallFrame, int]]:
+        """Return the part before the last missed frame, or nothing when no frame was missed.
+
+        When the ball disappears at the batter, its track can continue on something else there.
+        """
+        for index in range(len(members) - 1, 0, -1):
+            if members[index][0].frame_index - members[index - 1][0].frame_index > 1:
+                return members[:index] if index >= MIN_DETECTIONS else []
+        return []
 
     def _follow(
         self, pair: list[tuple[BallFrame, int]], data: BallTrajectoryInput
