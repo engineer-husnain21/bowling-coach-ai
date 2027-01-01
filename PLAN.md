@@ -79,7 +79,7 @@ Stop at the end of every phase for review.
 
 - [x] `feat(clients): add llm client protocol`
 - [x] `feat(clients): add groq llm client`
-- [ ] `feat(core): add prompt loader`
+- [x] `feat(core): add prompt loader`
 - [ ] `feat(prompts): add coach system prompt`
 - [ ] `feat(agents): add base agent`
 - [ ] `feat(agents): add coach agent for feedback from metrics`
