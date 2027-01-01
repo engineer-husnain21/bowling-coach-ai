@@ -1,8 +1,7 @@
-from dataclasses import dataclass
-
 import numpy as np
 from numpy.typing import NDArray
 
+from app.analyzers.ball_track import MIN_DETECTIONS, BallTrack
 from app.analyzers.base_analyzer import BaseAnalyzer
 from app.analyzers.kalman_filter import KalmanFilter
 from app.schemas.ball import (
@@ -23,22 +22,11 @@ MIN_GATE = 0.008
 GATE_ERRORS = 3.0
 MAX_BOUNCE_TURN = 1.5
 MAX_SIZE_CHANGE = 2.0
-MIN_TRAVEL = 0.04
 STILL_RADIUS = 0.004
-
-# The ball gets smaller as it flies away from the camera. This is how fast its distance grows,
-# as a share of the first distance per second. A running bowler stays below it.
-MIN_DISTANCE_GROWTH = 1.0
-
-# Share of short steps that continue in the direction of the step before. A bounce turns only one.
-MIN_STEADY_SHARE = 0.7
-STEP_SECONDS = 0.035
 
 MAX_STILL_SECONDS = 0.15
 MAX_START_GAP_FRAMES = 3
 MAX_MISSED_SECONDS = 0.1
-MIN_DETECTIONS = 6
-MIN_TRACK_SECONDS = 0.15
 
 BOUNCE_WINDOW_SECONDS = 0.15
 MIN_BOUNCE_WINDOW_FRAMES = 4
@@ -47,40 +35,6 @@ MIN_BOUNCE_TURN = 0.2
 MIN_TURN_ERRORS = 4.0
 MIN_FIT_ERROR = 0.0005
 BOUNCE_STEP_FRAMES = 0.1
-
-
-@dataclass(frozen=True)
-class _Track:
-    """Detections that follow one moving object."""
-
-    frames: tuple[int, ...]
-    points: Array
-    sizes: Array
-    confidence: float
-
-    def is_ball(self, fps: float) -> bool:
-        """Check that the object flies down the pitch: for long enough, steadily and away."""
-        travel = float(np.linalg.norm(np.ptp(self.points, axis=0)))
-        return (
-            len(self.frames) >= MIN_DETECTIONS
-            and self.frames[-1] - self.frames[0] >= MIN_TRACK_SECONDS * fps
-            and travel >= MIN_TRAVEL
-            and self._measure_distance_growth(fps) >= MIN_DISTANCE_GROWTH
-            and self._measure_steadiness(fps) >= MIN_STEADY_SHARE
-        )
-
-    def _measure_distance_growth(self, fps: float) -> float:
-        """Distance from the camera is proportional to one divided by the size in the image."""
-        seconds = (np.array(self.frames) - self.frames[0]) / fps
-        growth, first = np.polyfit(seconds, 1 / np.maximum(self.sizes, 1e-6), 1)
-        return float(growth / first) if first > 0 else 0.0
-
-    def _measure_steadiness(self, fps: float) -> float:
-        stride = max(1, round(STEP_SECONDS * fps))
-        steps = np.diff(self.points[::stride], axis=0)
-        if len(steps) < 2:
-            return 1.0
-        return float(np.mean(np.sum(steps[1:] * steps[:-1], axis=1) > 0))
 
 
 class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOutput]):
@@ -128,9 +82,9 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
             }
         )
 
-    def _find_tracks(self, data: BallTrajectoryInput) -> list[_Track]:
+    def _find_tracks(self, data: BallTrajectoryInput) -> list[BallTrack]:
         """Follow every pair of detections that could be one ball, and keep the ball-like tracks."""
-        tracks: list[_Track] = []
+        tracks: list[BallTrack] = []
         used: set[tuple[int, int]] = set()
         for start, first_frame in enumerate(data.frames):
             for first in range(len(first_frame.detections)):
@@ -200,7 +154,7 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
                 members.append((frame, similar[nearest]))
         return members
 
-    def _find_bounce(self, track: _Track, fps: float) -> tuple[float, Array] | None:
+    def _find_bounce(self, track: BallTrack, fps: float) -> tuple[float, Array] | None:
         """Return the exact frame and position of the first bounce.
 
         Seen from behind, the falling ball moves down the image until it bounces and then moves
@@ -259,7 +213,7 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
         return np.column_stack([np.ones_like(offset), offset, offset**2, np.maximum(offset, 0.0)])
 
     def _smooth(
-        self, track: _Track, bounce: tuple[float, Array] | None, data: BallTrajectoryInput
+        self, track: BallTrack, bounce: tuple[float, Array] | None, data: BallTrajectoryInput
     ) -> list[BallPosition]:
         """Smooth the path before and after the bounce separately, so the bend stays sharp."""
         measured = dict(zip(track.frames, track.points, strict=True))
@@ -299,8 +253,8 @@ class BallTrajectoryAnalyzer(BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOut
         detection = frame.detections[item]
         return np.array([detection.x, detection.y]) / frame_height
 
-    def _to_track(self, members: list[tuple[BallFrame, int]], frame_height: int) -> _Track:
-        return _Track(
+    def _to_track(self, members: list[tuple[BallFrame, int]], frame_height: int) -> BallTrack:
+        return BallTrack(
             frames=tuple(frame.frame_index for frame, _ in members),
             points=np.array([self._get_point(*member, frame_height) for member in members]),
             sizes=np.array([frame.detections[item].size for frame, item in members]),
