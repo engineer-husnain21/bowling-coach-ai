@@ -17,7 +17,7 @@ class Settings(BaseSettings):
 
     max_frame_side: int = Field(default=1280, gt=0)
     max_frame_count: int = Field(default=600, gt=0)
-    stabilizer_smoothing_radius: int = Field(default=15, ge=0)
+    stabilizer_smoothing_seconds: float = Field(default=0.5, ge=0)
 
     pose_model_path: Path = Path("weights/yolo11s-pose.pt")
     pose_confidence_threshold: float = Field(default=0.25, ge=0, le=1)

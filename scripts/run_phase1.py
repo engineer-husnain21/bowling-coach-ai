@@ -49,7 +49,7 @@ def build_orchestrator(settings: Settings) -> BowlingAnalysisOrchestrator:
         frame_extractor=FrameExtractionPreprocessor(
             settings.max_frame_side, settings.max_frame_count
         ),
-        stabilizer=VideoStabilizerPreprocessor(settings.stabilizer_smoothing_radius),
+        stabilizer=VideoStabilizerPreprocessor(settings.stabilizer_smoothing_seconds),
         pose_detector=YoloPoseDetector(
             settings.pose_model_path, settings.pose_confidence_threshold
         ),

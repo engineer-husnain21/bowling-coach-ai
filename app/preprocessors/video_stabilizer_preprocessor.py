@@ -23,14 +23,15 @@ class VideoStabilizerPreprocessor(BasePreprocessor[Video]):
     measured later are not distorted.
     """
 
-    def __init__(self, smoothing_radius: int) -> None:
-        self._smoothing_radius = smoothing_radius
+    def __init__(self, smoothing_seconds: float) -> None:
+        """Average the camera path over `smoothing_seconds` before and after each frame."""
+        self._smoothing_seconds = smoothing_seconds
 
     def process(self, source: Video) -> Video:
         motions = self._measure_motions(source.frames)
         path = np.array([self._to_parameters(motion) for motion in motions])
         path[:, 2] = np.unwrap(path[:, 2])
-        smooth_path = self._smooth(path)
+        smooth_path = self._smooth(path, round(self._smoothing_seconds * source.metadata.fps))
 
         frames = [
             VideoFrame(
@@ -72,12 +73,13 @@ class VideoStabilizerPreprocessor(BasePreprocessor[Video]):
             return np.eye(3)
         return np.vstack([affine, [0.0, 0.0, 1.0]])
 
-    def _smooth(self, path: Matrix) -> Matrix:
+    @staticmethod
+    def _smooth(path: Matrix, max_radius: int) -> Matrix:
         """Average each point with its neighbours, using a smaller window near both ends."""
         last = len(path) - 1
         smoothed = np.empty_like(path)
         for index in range(len(path)):
-            radius = min(self._smoothing_radius, index, last - index)
+            radius = min(max_radius, index, last - index)
             smoothed[index] = path[index - radius : index + radius + 1].mean(axis=0)
         return smoothed
 
