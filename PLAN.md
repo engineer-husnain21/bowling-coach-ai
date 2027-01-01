@@ -48,7 +48,7 @@ Stop at the end of every phase for review.
 - [x] `feat(analyzers): add pitch calibration analyzer with homography`
 - [x] `test(analyzers): add pitch calibration tests`
 - [x] `feat(scripts): add pitch corner picker tool`
-- [ ] `feat(analyzers): add run-up and front foot landing analyzer`
+- [x] `feat(analyzers): add run-up and front foot landing analyzer`
 - [ ] `test(analyzers): add run-up analyzer tests`
 
 ## Phase 3: Ball tracking, speed and pitch map

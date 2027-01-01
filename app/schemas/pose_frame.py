@@ -1,3 +1,4 @@
+import math
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
@@ -43,6 +44,27 @@ class BowlingArm(StrEnum):
     def wrist(self) -> KeypointName:
         return KeypointName(f"{self.value}_wrist")
 
+    @property
+    def front_hip(self) -> KeypointName:
+        return KeypointName(f"{self._front_side}_hip")
+
+    @property
+    def front_knee(self) -> KeypointName:
+        return KeypointName(f"{self._front_side}_knee")
+
+    @property
+    def front_ankle(self) -> KeypointName:
+        return KeypointName(f"{self._front_side}_ankle")
+
+    @property
+    def back_ankle(self) -> KeypointName:
+        return KeypointName(f"{self.value}_ankle")
+
+    @property
+    def _front_side(self) -> str:
+        """The front foot in the delivery stride is opposite the bowling arm."""
+        return "left" if self is BowlingArm.RIGHT else "right"
+
 
 class Keypoint(BaseModel):
     """A body point in pixels. The y axis points down."""
@@ -64,3 +86,14 @@ class PoseFrame(BaseModel):
         if keypoint is None or keypoint.confidence < min_confidence:
             return None
         return keypoint
+
+    def measure_front_leg(self, arm: BowlingArm, min_confidence: float) -> float | None:
+        """Return the hip-knee-ankle length in pixels, which does not change as the knee bends."""
+        hip = self.get_confident(arm.front_hip, min_confidence)
+        knee = self.get_confident(arm.front_knee, min_confidence)
+        ankle = self.get_confident(arm.front_ankle, min_confidence)
+        if hip is None or knee is None or ankle is None:
+            return None
+        return math.hypot(hip.x - knee.x, hip.y - knee.y) + math.hypot(
+            knee.x - ankle.x, knee.y - ankle.y
+        )
