@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.4, ge=0, le=2)
     groq_api_key: SecretStr | None = None
 
+    tts_voice_english: str = "en-GB-OliverNeural"
+    tts_voice_urdu: str = "ur-PK-AsadNeural"
+
 
 @lru_cache
 def get_settings() -> Settings:
