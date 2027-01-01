@@ -86,7 +86,7 @@ Stop at the end of every phase for review.
 - [x] `test(agents): add coach agent tests with fake llm`
 - [x] `feat(clients): add tts client protocol`
 - [x] `feat(clients): add edge tts client with english and urdu voices`
-- [ ] `feat(orchestrators): add coach and voice steps to orchestrator`
+- [x] `feat(orchestrators): add coach and voice steps to orchestrator`
 
 ## Phase 4.5: Streamlit demo (weekend UI)
 
