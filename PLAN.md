@@ -37,7 +37,7 @@ Stop at the end of every phase for review.
 - [x] `test(analyzers): add release frame analyzer tests`
 - [x] `feat(renderers): add skeleton overlay renderer`
 - [x] `feat(repositories): add video repository for reading and saving files`
-- [ ] `feat(orchestrators): add bowling analysis orchestrator for phase 1`
+- [x] `feat(orchestrators): add bowling analysis orchestrator for phase 1`
 - [ ] `test(orchestrators): add orchestrator tests with fake components`
 - [ ] `feat(scripts): add run_phase1 cli for local videos`
 - [ ] `docs: add phase 1 results and skeleton overlay gif to readme`
