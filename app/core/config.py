@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     keypoint_smoothing_window_seconds: float = Field(default=0.12, gt=0)
     keypoint_smoothing_polynomial_order: int = Field(default=2, ge=1, le=5)
 
+    bowler_height_cm: float = Field(default=175, gt=0)
+    no_ball_margin_cm: float = Field(default=10, ge=0)
+
 
 @lru_cache
 def get_settings() -> Settings:

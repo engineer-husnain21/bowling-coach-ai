@@ -50,6 +50,9 @@ Stop at the end of every phase for review.
 - [x] `feat(scripts): add pitch corner picker tool`
 - [x] `feat(analyzers): add run-up and front foot landing analyzer`
 - [x] `test(analyzers): add run-up analyzer tests`
+- [x] `feat(analyzers): add no ball analyzer for view a`
+- [ ] `test(analyzers): add no ball analyzer tests`
+- [ ] `feat(scripts): add popping crease picker tool`
 
 ## Phase 3: Ball tracking, speed and pitch map
 
