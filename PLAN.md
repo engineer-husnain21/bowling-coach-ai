@@ -15,7 +15,7 @@ Stop at the end of every phase for review.
 - [x] `chore: scaffold app and tests folders with init files`
 - [x] `feat(core): add settings with pydantic-settings and env example`
 - [x] `feat(core): add shared logger`
-- [ ] `feat(core): add custom exception classes`
+- [x] `feat(core): add custom exception classes`
 - [ ] `ci: add github actions workflow for lint, types and tests`
 
 ## Phase 1: Pose and arm action
