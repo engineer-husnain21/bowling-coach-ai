@@ -76,10 +76,12 @@ class MotionBallDetector:
         """Return the usual color of each pixel, and the change that counts as movement there."""
         positions = np.linspace(0, len(crops) - 1, min(len(crops), BACKGROUND_SAMPLES))
         samples = np.stack([crops[round(position)] for position in positions]).astype(np.int16)
-        background = np.median(samples, axis=0).astype(np.int16)
-        flicker = np.percentile(
-            np.abs(samples - background).max(axis=3), FLICKER_PERCENTILE, axis=0
-        )
+        # Partitioning finds one rank only, which is much faster than a full median or percentile.
+        middle = len(samples) // 2
+        background = np.partition(samples, middle, axis=0)[middle]
+        changes = np.abs(samples - background).max(axis=3)
+        rank = round((len(samples) - 1) * FLICKER_PERCENTILE / 100)
+        flicker = np.partition(changes, rank, axis=0)[rank]
         threshold = np.maximum(FLICKER_FACTOR * flicker, self._min_difference).astype(np.int16)
         # Leaves move, so a pixel next to a flickering one can change just as much.
         return background, np.asarray(cv2.dilate(threshold, np.ones((5, 5), np.uint8)), np.int16)
