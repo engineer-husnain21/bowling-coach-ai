@@ -88,7 +88,7 @@ Keep the camera completely still while recording, because points are marked on t
 - For view A, film side-on, with the whole bowler in view from run-up to follow-through.
 - Use 60 fps or more, ideally 120 or 240. At 30 fps, the arm goes from horizontal to release in only a few frames, so smoothing has little to work with.
 - Trim the clip to one delivery. The default limit is 900 frames.
-- Keep the bowler the largest person in view at the start, because that is the person the app follows.
+- Other people may be in view. The app follows the person who moves the most in view A, and the person who appears largest in view B.
 
 ## Planned metrics
 

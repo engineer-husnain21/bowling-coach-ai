@@ -20,6 +20,7 @@ from app.analyzers.run_up_analyzer import RunUpAnalyzer
 from app.core.config import Settings, get_settings
 from app.core.exceptions import BowlingCoachError
 from app.core.logging import configure_logging, get_logger
+from app.detectors.person_tracker import BowlerChoice
 from app.detectors.yolo_pose_detector import YoloPoseDetector
 from app.orchestrators.bowling_analysis_orchestrator import BowlingAnalysisOrchestrator
 from app.preprocessors.frame_extraction_preprocessor import FrameExtractionPreprocessor
@@ -64,7 +65,9 @@ def build_orchestrator(settings: Settings) -> BowlingAnalysisOrchestrator:
         ),
         stabilizer=VideoStabilizerPreprocessor(settings.stabilizer_smoothing_seconds),
         pose_detector=YoloPoseDetector(
-            settings.pose_model_path, settings.pose_confidence_threshold
+            settings.pose_model_path,
+            settings.pose_confidence_threshold,
+            BowlerChoice.MOST_MOVEMENT,
         ),
         keypoint_smoothing_analyzer=KeypointSmoothingAnalyzer(
             min_confidence,
