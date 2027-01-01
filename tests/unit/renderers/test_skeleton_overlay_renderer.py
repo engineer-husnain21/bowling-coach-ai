@@ -2,10 +2,9 @@ import numpy as np
 
 from app.renderers.skeleton_overlay_renderer import (
     ARM_COLOR,
-    OUTLINE_COLOR,
-    TEXT_COLOR,
     SkeletonOverlayRenderer,
 )
+from app.renderers.text import OUTLINE_COLOR, TEXT_COLOR
 from app.schemas.arm_action import ElbowAngle
 from app.schemas.pose_frame import BowlingArm, PoseFrame
 from app.schemas.video import Video
