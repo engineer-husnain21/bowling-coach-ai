@@ -59,7 +59,7 @@ A 240 fps clip reaches the 600-frame limit after 2.5 seconds. Raise `MAX_FRAME_C
 
 | View | Where to stand | Used for |
 |---|---|---|
-| A | Side-on, level with the bowling crease, at 90° to the pitch | Elbow, release and run-up |
+| A | Side-on, level with the bowling crease, at 90° to the pitch | Elbow, release, run-up and no-ball |
 | B | Behind the bowler's stumps, slightly raised, with the whole pitch and both sets of stumps in view | Ball speed and pitch map (coming next) |
 
 View B needs the pitch corners marked once per video:
@@ -68,7 +68,19 @@ View B needs the pitch corners marked once per video:
 uv run python scripts/pick_pitch_corners.py path/to/view_b.mp4
 ```
 
-Click the four points where the edges of the pitch meet the line of the stumps, in the order shown. Crosses then appear where the stumps should be. Save only if they sit on the real stumps. Keep the camera completely still while recording, because the corners are marked on the first frame only.
+Click the four points where the edges of the pitch meet the line of the stumps, in the order shown. Crosses then appear where the stumps should be. Save only if they sit on the real stumps. 
+
+For the no-ball check, mark two points on the popping crease in the view A video:
+
+```
+uv run python scripts/pick_popping_crease.py path/to/view_a.mp4
+```
+
+Click the edge of the line nearer the bowler's stumps, because that edge decides a no-ball.
+
+Keep the camera completely still while recording, because points are marked on the first frame only.
+
+The pitch calibration, run-up and no-ball checks are not part of `run_phase1.py` yet.
 
 ### Filming tips
 
@@ -88,4 +100,5 @@ Click the four points where the edges of the pitch meet the line of the stumps, 
 
 - Elbow angles come from a single 2D side-on camera, so they are an approximation. The comparison with the ICC 15° limit is coaching guidance only, never an official ICC verdict.
 - Small errors in the detected joints can still change the elbow extension by several degrees after smoothing, most of all in low frame rate videos.
+- The no-ball check uses the ankle, not the heel, so it answers "too close to call" within a margin (10 cm by default, `NO_BALL_MARGIN_CM`). It is not an umpiring decision. Set `BOWLER_HEIGHT_CM` for each bowler.
 - The release frame is estimated from the bowling arm, not from the ball.
