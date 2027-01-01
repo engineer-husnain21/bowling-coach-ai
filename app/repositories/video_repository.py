@@ -52,6 +52,10 @@ class VideoRepository:
         """
         return await asyncio.to_thread(self._write_video, video, self._outputs_dir / f"{name}.mp4")
 
+    async def save_image(self, image: Image, name: str) -> Path:
+        """Save the image as `<name>.png`, replacing an older result."""
+        return await asyncio.to_thread(self._write_image, image, self._outputs_dir / f"{name}.png")
+
     async def save_report(self, report: BaseModel, name: str) -> Path:
         """Save the report as `<name>.json`, replacing an older result."""
         return await asyncio.to_thread(
@@ -82,6 +86,13 @@ class VideoRepository:
                 writer.write(frame.image)
         finally:
             writer.release()
+        return path
+
+    @staticmethod
+    def _write_image(image: Image, path: Path) -> Path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        _, encoded = cv2.imencode(".png", image)
+        path.write_bytes(encoded.tobytes())
         return path
 
     @staticmethod

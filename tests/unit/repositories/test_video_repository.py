@@ -81,3 +81,12 @@ def test_find_marks_when_given_file_is_missing_or_invalid_raises_error(tmp_path:
         asyncio.run(repository.find_marks(tmp_path / "missing.json", "clip", ImagePoint))
     with pytest.raises(InvalidInputError):
         asyncio.run(repository.find_marks(invalid, "clip", ImagePoint))
+
+
+def test_save_image_when_called_writes_readable_png(tmp_path: Path) -> None:
+    image = make_video().frames[2].image
+
+    path = asyncio.run(VideoRepository(tmp_path).save_image(image, "map"))
+
+    assert path == tmp_path / "map.png"
+    assert (cv2.imread(str(path)) == image).all()

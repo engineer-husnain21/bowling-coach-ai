@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from app.analyzers.arm_action_analyzer import ArmActionAnalyzer
-from app.analyzers.keypoint_smoothing_analyzer import KeypointSmoothingAnalyzer
 from app.analyzers.no_ball_analyzer import NoBallAnalyzer
 from app.analyzers.release_frame_analyzer import ReleaseFrameAnalyzer
 from app.analyzers.run_up_analyzer import RunUpAnalyzer
@@ -21,15 +20,18 @@ from app.core.config import Settings, get_settings
 from app.core.exceptions import BowlingCoachError
 from app.core.logging import configure_logging, get_logger
 from app.detectors.person_tracker import BowlerChoice
-from app.detectors.yolo_pose_detector import YoloPoseDetector
 from app.orchestrators.bowling_analysis_orchestrator import BowlingAnalysisOrchestrator
-from app.preprocessors.frame_extraction_preprocessor import FrameExtractionPreprocessor
 from app.preprocessors.video_stabilizer_preprocessor import VideoStabilizerPreprocessor
 from app.renderers.skeleton_overlay_renderer import SkeletonOverlayRenderer
 from app.repositories.video_repository import VideoRepository
 from app.schemas.bowling_analysis import BowlingAnalysisInput, BowlingAnalysisReport
 from app.schemas.no_ball import NoBallVerdict, PoppingCrease
 from scripts.cli_arguments import add_common_arguments, parse_positive_number
+from scripts.components import (
+    build_frame_extractor,
+    build_keypoint_smoother,
+    build_pose_detector,
+)
 
 logger = get_logger("run_phase1")
 
@@ -60,21 +62,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def build_orchestrator(settings: Settings) -> BowlingAnalysisOrchestrator:
     min_confidence = settings.min_keypoint_confidence
     return BowlingAnalysisOrchestrator(
-        frame_extractor=FrameExtractionPreprocessor(
-            settings.max_frame_side, settings.max_frame_count
-        ),
+        frame_extractor=build_frame_extractor(settings),
         stabilizer=VideoStabilizerPreprocessor(settings.stabilizer_smoothing_seconds),
-        pose_detector=YoloPoseDetector(
-            settings.pose_model_path,
-            settings.pose_confidence_threshold,
-            BowlerChoice.MOST_MOVEMENT,
-        ),
-        keypoint_smoothing_analyzer=KeypointSmoothingAnalyzer(
-            min_confidence,
-            settings.keypoint_max_gap_seconds,
-            settings.keypoint_smoothing_window_seconds,
-            settings.keypoint_smoothing_polynomial_order,
-        ),
+        pose_detector=build_pose_detector(settings, BowlerChoice.MOST_MOVEMENT),
+        keypoint_smoothing_analyzer=build_keypoint_smoother(settings),
         release_frame_analyzer=ReleaseFrameAnalyzer(min_confidence),
         arm_action_analyzer=ArmActionAnalyzer(min_confidence),
         run_up_analyzer=RunUpAnalyzer(min_confidence),
