@@ -46,7 +46,7 @@ Stop at the end of every phase for review.
 
 - [x] `feat(schemas): add pitch corners and calibration models`
 - [x] `feat(analyzers): add pitch calibration analyzer with homography`
-- [ ] `test(analyzers): add pitch calibration tests`
+- [x] `test(analyzers): add pitch calibration tests`
 - [ ] `feat(scripts): add pitch corner picker tool`
 - [ ] `feat(analyzers): add run-up and front foot landing analyzer`
 - [ ] `test(analyzers): add run-up analyzer tests`
