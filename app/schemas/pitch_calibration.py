@@ -63,14 +63,18 @@ class PitchCalibration(BaseModel):
     def to_pitch_below(self, point: ImagePoint, height_meters: float) -> PitchPoint | None:
         """Return the ground position directly below a point that is slightly above the ground."""
         ground = self.to_pitch(point)
-        if ground is None:
+        pixels_per_meter = None if ground is None else self.get_pixels_per_meter(ground)
+        if pixels_per_meter is None:
             return None
+        return self.to_pitch(ImagePoint(x=point.x, y=point.y + height_meters * pixels_per_meter))
+
+    def get_pixels_per_meter(self, ground: PitchPoint) -> float | None:
+        """Return the image scale at a ground position. It also holds for short heights above it."""
         left = self.to_image(PitchPoint(x=ground.x - 0.5, y=ground.y))
         right = self.to_image(PitchPoint(x=ground.x + 0.5, y=ground.y))
         if left is None or right is None:
             return None
-        pixels_per_meter = right.x - left.x
-        return self.to_pitch(ImagePoint(x=point.x, y=point.y + height_meters * pixels_per_meter))
+        return right.x - left.x
 
     def to_image(self, point: PitchPoint) -> ImagePoint | None:
         """Return the pixel of a ground position, or None when it is behind the camera."""
