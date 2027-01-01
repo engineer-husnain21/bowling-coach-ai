@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from app.analyzers.arm_action_analyzer import ArmActionAnalyzer
+from app.analyzers.keypoint_smoothing_analyzer import KeypointSmoothingAnalyzer
 from app.analyzers.release_frame_analyzer import ReleaseFrameAnalyzer
 from app.core.config import Settings, get_settings
 from app.core.exceptions import BowlingCoachError
@@ -51,6 +52,12 @@ def build_orchestrator(settings: Settings) -> BowlingAnalysisOrchestrator:
         stabilizer=VideoStabilizerPreprocessor(settings.stabilizer_smoothing_radius),
         pose_detector=YoloPoseDetector(
             settings.pose_model_path, settings.pose_confidence_threshold
+        ),
+        keypoint_smoothing_analyzer=KeypointSmoothingAnalyzer(
+            min_confidence,
+            settings.keypoint_max_gap_seconds,
+            settings.keypoint_smoothing_window_seconds,
+            settings.keypoint_smoothing_polynomial_order,
         ),
         release_frame_analyzer=ReleaseFrameAnalyzer(min_confidence),
         arm_action_analyzer=ArmActionAnalyzer(min_confidence),

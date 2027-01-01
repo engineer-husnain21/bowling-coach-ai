@@ -13,6 +13,7 @@ from app.schemas.bowling_analysis import (
     BowlingAnalysisOutput,
     BowlingAnalysisReport,
 )
+from app.schemas.keypoint_smoothing import KeypointSmoothingInput, KeypointSmoothingOutput
 from app.schemas.release_frame import ReleaseFrameInput, ReleaseFrameOutput
 from app.schemas.video import Video
 
@@ -20,13 +21,14 @@ logger = get_logger(__name__)
 
 
 class BowlingAnalysisOrchestrator:
-    """Runs the analysis steps in order: read, stabilize, detect pose, measure, draw."""
+    """Runs the analysis steps in order: read, stabilize, detect, smooth, measure, draw."""
 
     def __init__(
         self,
         frame_extractor: BasePreprocessor[Path],
         stabilizer: BasePreprocessor[Video],
         pose_detector: PoseDetector,
+        keypoint_smoothing_analyzer: BaseAnalyzer[KeypointSmoothingInput, KeypointSmoothingOutput],
         release_frame_analyzer: BaseAnalyzer[ReleaseFrameInput, ReleaseFrameOutput],
         arm_action_analyzer: BaseAnalyzer[ArmActionInput, ArmActionOutput],
         skeleton_renderer: SkeletonOverlayRenderer,
@@ -34,6 +36,7 @@ class BowlingAnalysisOrchestrator:
         self._frame_extractor = frame_extractor
         self._stabilizer = stabilizer
         self._pose_detector = pose_detector
+        self._keypoint_smoothing_analyzer = keypoint_smoothing_analyzer
         self._release_frame_analyzer = release_frame_analyzer
         self._arm_action_analyzer = arm_action_analyzer
         self._skeleton_renderer = skeleton_renderer
@@ -45,10 +48,13 @@ class BowlingAnalysisOrchestrator:
         logger.info("Stabilizing %d frames", video.metadata.frame_count)
         video = await asyncio.to_thread(self._stabilizer.process, video)
         logger.info("Detecting pose")
-        poses = await asyncio.to_thread(self._pose_detector.detect, video.frames)
-        if not any(pose.keypoints for pose in poses):
+        raw_poses = await asyncio.to_thread(self._pose_detector.detect, video.frames)
+        if not any(pose.keypoints for pose in raw_poses):
             raise AnalysisError("No person was found in the video")
 
+        poses = self._keypoint_smoothing_analyzer.analyze(
+            KeypointSmoothingInput(poses=raw_poses, fps=video.metadata.fps)
+        ).poses
         release = self._release_frame_analyzer.analyze(ReleaseFrameInput(poses=poses, arm=data.arm))
         arm_action = self._arm_action_analyzer.analyze(
             ArmActionInput(poses=poses, arm=data.arm, release_frame_index=release.frame_index)
