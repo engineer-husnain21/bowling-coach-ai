@@ -10,6 +10,7 @@ from app.renderers.ball_trajectory_overlay_renderer import BallTrajectoryOverlay
 from app.renderers.pitch_map_renderer import PitchMapRenderer
 from app.schemas.ball import BallTrajectoryInput, BallTrajectoryOutput
 from app.schemas.ball_analysis import BallAnalysisInput, BallAnalysisOutput, BallAnalysisReport
+from app.schemas.ball_search_region import BallSearchRegion, BallSearchRegionInput
 from app.schemas.ball_speed import BallSpeedInput, BallSpeedOutput
 from app.schemas.frame_extraction import FrameExtractionInput
 from app.schemas.keypoint_smoothing import KeypointSmoothingInput, KeypointSmoothingOutput
@@ -36,6 +37,7 @@ class BallAnalysisOrchestrator:
         pitch_calibration_analyzer: BaseAnalyzer[PitchCalibrationInput, PitchCalibration],
         keypoint_smoothing_analyzer: BaseAnalyzer[KeypointSmoothingInput, KeypointSmoothingOutput],
         release_frame_analyzer: BaseAnalyzer[ReleaseFrameInput, ReleaseFrameOutput],
+        ball_search_region_analyzer: BaseAnalyzer[BallSearchRegionInput, BallSearchRegion],
         ball_trajectory_analyzer: BaseAnalyzer[BallTrajectoryInput, BallTrajectoryOutput],
         ball_speed_analyzer: BaseAnalyzer[BallSpeedInput, BallSpeedOutput],
         pitch_map_analyzer: BaseAnalyzer[PitchMapInput, PitchMapOutput],
@@ -49,6 +51,7 @@ class BallAnalysisOrchestrator:
         self._pitch_calibration_analyzer = pitch_calibration_analyzer
         self._keypoint_smoothing_analyzer = keypoint_smoothing_analyzer
         self._release_frame_analyzer = release_frame_analyzer
+        self._ball_search_region_analyzer = ball_search_region_analyzer
         self._ball_trajectory_analyzer = ball_trajectory_analyzer
         self._ball_speed_analyzer = ball_speed_analyzer
         self._pitch_map_analyzer = pitch_map_analyzer
@@ -69,11 +72,16 @@ class BallAnalysisOrchestrator:
                 corners=data.corners, frame_width=metadata.width, frame_height=metadata.height
             )
         )
+        region = self._ball_search_region_analyzer.analyze(
+            BallSearchRegionInput(
+                calibration=calibration, frame_width=metadata.width, frame_height=metadata.height
+            )
+        )
         logger.info("Stabilizing %d frames", metadata.frame_count)
         video = await asyncio.to_thread(self._stabilizer.process, video)
 
         release_frame = await self._find_release(data, video)
-        trajectory = await self._track_ball(video, release_frame)
+        trajectory = await self._track_ball(video, release_frame, region)
         speed = self._ball_speed_analyzer.analyze(
             BallSpeedInput(
                 release_frame_index=release_frame,
@@ -119,12 +127,14 @@ class BallAnalysisOrchestrator:
             )
         return release.frame_index
 
-    async def _track_ball(self, video: Video, release_frame: int) -> BallTrajectoryOutput:
+    async def _track_ball(
+        self, video: Video, release_frame: int, region: BallSearchRegion
+    ) -> BallTrajectoryOutput:
         """Search for the ball only while it is in flight, because detection is slow."""
         last_frame = release_frame + BALL_SEARCH_SECONDS * video.metadata.fps
         flight = [frame for frame in video.frames if release_frame <= frame.index <= last_frame]
         logger.info("Detecting ball in %d frames after release", len(flight))
-        balls = await asyncio.to_thread(self._ball_detector.detect, flight)
+        balls = await asyncio.to_thread(self._ball_detector.detect, flight, region)
         return self._ball_trajectory_analyzer.analyze(
             BallTrajectoryInput(
                 frames=balls, fps=video.metadata.fps, frame_height=video.metadata.height

@@ -8,6 +8,7 @@ from app.core.exceptions import DetectionError
 from app.core.logging import get_logger
 from app.detectors.yolo_model import load_yolo_model
 from app.schemas.ball import BallDetection, BallFrame
+from app.schemas.ball_search_region import BallSearchRegion
 from app.schemas.video import Image, VideoFrame
 
 logger = get_logger(__name__)
@@ -35,9 +36,14 @@ class YoloBallDetector:
         self._model_loader = model_loader
         self._model: Any = None
 
-    def detect(self, frames: Sequence[VideoFrame]) -> list[BallFrame]:
+    def detect(self, frames: Sequence[VideoFrame], region: BallSearchRegion) -> list[BallFrame]:
         results = [
-            BallFrame(frame_index=frame.index, detections=self._predict(frame.image))
+            BallFrame(
+                frame_index=frame.index,
+                detections=[
+                    ball for ball in self._predict(frame.image) if region.contains(ball.x, ball.y)
+                ],
+            )
             for frame in frames
         ]
         found = sum(1 for result in results if result.detections)

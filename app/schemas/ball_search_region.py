@@ -1,3 +1,5 @@
+import cv2
+import numpy as np
 from pydantic import BaseModel, Field
 
 from app.schemas.marked_image import ImagePoint
@@ -20,3 +22,7 @@ class BallSearchRegion(BaseModel):
     outline: list[ImagePoint] = Field(min_length=3)
     min_ball_size: float = Field(gt=0)
     max_ball_size: float = Field(gt=0)
+
+    def contains(self, x: float, y: float) -> bool:
+        outline = np.array([(point.x, point.y) for point in self.outline], dtype=np.float32)
+        return cv2.pointPolygonTest(outline, (x, y), False) >= 0

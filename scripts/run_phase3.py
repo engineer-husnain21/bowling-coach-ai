@@ -12,6 +12,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from app.analyzers.ball_search_region_analyzer import BallSearchRegionAnalyzer
 from app.analyzers.ball_speed_analyzer import BallSpeedAnalyzer
 from app.analyzers.ball_trajectory_analyzer import BallTrajectoryAnalyzer
 from app.analyzers.pitch_calibration_analyzer import PitchCalibrationAnalyzer
@@ -74,6 +75,9 @@ def build_orchestrator(settings: Settings) -> BallAnalysisOrchestrator:
         pitch_calibration_analyzer=PitchCalibrationAnalyzer(),
         keypoint_smoothing_analyzer=build_keypoint_smoother(settings),
         release_frame_analyzer=ReleaseFrameAnalyzer(settings.min_keypoint_confidence),
+        ball_search_region_analyzer=BallSearchRegionAnalyzer(
+            settings.ball_region_side_meters, settings.ball_region_height_meters
+        ),
         ball_trajectory_analyzer=BallTrajectoryAnalyzer(),
         ball_speed_analyzer=BallSpeedAnalyzer(settings.release_position_meters),
         pitch_map_analyzer=PitchMapAnalyzer(),

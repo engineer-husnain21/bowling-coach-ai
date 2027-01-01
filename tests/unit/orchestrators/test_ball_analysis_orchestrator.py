@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from app.analyzers.ball_search_region_analyzer import BallSearchRegionAnalyzer
 from app.analyzers.ball_speed_analyzer import BallSpeedAnalyzer
 from app.analyzers.ball_trajectory_analyzer import BallTrajectoryAnalyzer
 from app.analyzers.keypoint_smoothing_analyzer import KeypointSmoothingAnalyzer
@@ -17,6 +18,7 @@ from app.renderers.ball_trajectory_overlay_renderer import BallTrajectoryOverlay
 from app.renderers.pitch_map_renderer import PitchMapRenderer
 from app.schemas.ball import BallDetection, BallFrame
 from app.schemas.ball_analysis import BallAnalysisInput, BallAnalysisOutput
+from app.schemas.ball_search_region import BallSearchRegion
 from app.schemas.frame_extraction import FrameExtractionInput
 from app.schemas.pitch_calibration import PitchCorners
 from app.schemas.pitch_map import BallLength, BallLine, BatterHand
@@ -64,8 +66,10 @@ class FakeBallDetector:
             for ball in balls
         }
         self.requested: list[int] = []
+        self.region: BallSearchRegion | None = None
 
-    def detect(self, frames: Sequence[VideoFrame]) -> list[BallFrame]:
+    def detect(self, frames: Sequence[VideoFrame], region: BallSearchRegion) -> list[BallFrame]:
+        self.region = region
         self.requested = [frame.index for frame in frames]
         return [
             BallFrame(frame_index=index, detections=self._balls.get(index, []))
@@ -89,6 +93,7 @@ def run(
         pitch_calibration_analyzer=PitchCalibrationAnalyzer(),
         keypoint_smoothing_analyzer=KeypointSmoothingAnalyzer(0.5, 0.04, 0.12, 2),
         release_frame_analyzer=ReleaseFrameAnalyzer(0.5),
+        ball_search_region_analyzer=BallSearchRegionAnalyzer(0.5, 3),
         ball_trajectory_analyzer=BallTrajectoryAnalyzer(),
         ball_speed_analyzer=BallSpeedAnalyzer(release_position_meters=0),
         pitch_map_analyzer=PitchMapAnalyzer(),
@@ -122,6 +127,8 @@ def test_run_when_delivery_is_visible_measures_speed_and_pitch_map_from_view_b()
     assert report.release.frame_index is not None
     assert ball_detector.requested[0] == report.release.frame_index
     assert len(ball_detector.requested) <= 1.2 * FPS + 1
+    assert ball_detector.region is not None
+    assert ball_detector.region.contains(WIDTH * SCALE / 2, HEIGHT * SCALE / 2)
 
 
 def test_run_when_no_ball_is_found_reports_release_without_speed() -> None:

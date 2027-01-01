@@ -1,11 +1,8 @@
-import cv2
-import numpy as np
 import pytest
 
 from app.analyzers.ball_search_region_analyzer import BallSearchRegionAnalyzer
 from app.analyzers.pitch_calibration_analyzer import PitchCalibrationAnalyzer
 from app.schemas.ball_search_region import BallSearchRegion, BallSearchRegionInput
-from app.schemas.marked_image import ImagePoint
 from app.schemas.pitch_calibration import PitchCalibrationInput
 from tests.unit.view_b_ball import END_Y, Delivery
 from tests.unit.view_b_camera import FOCAL_LENGTH, HEIGHT, WIDTH, make_corners, project
@@ -18,11 +15,6 @@ def make_region() -> BallSearchRegion:
     return BallSearchRegionAnalyzer(side_margin_meters=0.5, height_meters=3).analyze(
         BallSearchRegionInput(calibration=calibration, frame_width=WIDTH, frame_height=HEIGHT)
     )
-
-
-def is_inside(region: BallSearchRegion, point: ImagePoint) -> bool:
-    outline = np.array([(p.x, p.y) for p in region.outline], dtype=np.float32)
-    return cv2.pointPolygonTest(outline, (point.x, point.y), False) >= 0
 
 
 @pytest.mark.parametrize(
@@ -38,7 +30,8 @@ def test_analyze_when_ball_flies_keeps_whole_flight_inside(delivery: Delivery) -
     region = make_region()
     seconds = 0.0
     while (location := delivery.locate(seconds))[1] < END_Y:
-        assert is_inside(region, project(*location))
+        pixel = project(*location)
+        assert region.contains(pixel.x, pixel.y)
         seconds += 0.01
 
 
@@ -50,7 +43,7 @@ def test_analyze_when_ball_flies_keeps_whole_flight_inside(delivery: Delivery) -
 def test_analyze_when_point_is_away_from_the_pitch_leaves_it_out(
     point: tuple[float, float],
 ) -> None:
-    assert not is_inside(make_region(), ImagePoint(x=point[0], y=point[1]))
+    assert not make_region().contains(*point)
 
 
 def test_analyze_when_ball_is_near_or_far_allows_its_size() -> None:

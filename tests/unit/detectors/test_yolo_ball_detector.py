@@ -7,10 +7,22 @@ import pytest
 from app.core.exceptions import DetectionError
 from app.detectors.yolo_ball_detector import YoloBallDetector
 from app.schemas.ball import BallDetection, BallFrame
+from app.schemas.ball_search_region import BallSearchRegion
+from app.schemas.marked_image import ImagePoint
 from tests.unit.detectors.fake_tensor import FakeTensor
 from tests.unit.factories import make_video
 
 WEIGHTS = Path("fake.pt")
+REGION = BallSearchRegion(
+    outline=[
+        ImagePoint(x=0, y=0),
+        ImagePoint(x=200, y=0),
+        ImagePoint(x=200, y=200),
+        ImagePoint(x=0, y=200),
+    ],
+    min_ball_size=1,
+    max_ball_size=20,
+)
 
 
 class FakeYoloModel:
@@ -27,11 +39,13 @@ class FakeYoloModel:
         return [SimpleNamespace(boxes=boxes)]
 
 
-def test_detect_when_balls_are_found_returns_centers_and_sizes() -> None:
-    model = FakeYoloModel([[(10, 20, 14, 26, 0.5), (100, 100, 110, 110, 0.25)], []])
+def test_detect_when_balls_are_found_returns_those_inside_the_region() -> None:
+    model = FakeYoloModel(
+        [[(10, 20, 14, 26, 0.5), (100, 100, 110, 110, 0.25), (300, 90, 310, 100, 0.9)], []]
+    )
     detector = YoloBallDetector(WEIGHTS, 0.1, 1280, 32, model_loader=lambda _: model)
 
-    result = detector.detect(make_video(frame_count=2).frames)
+    result = detector.detect(make_video(frame_count=2).frames, REGION)
 
     assert result == [
         BallFrame(
@@ -49,7 +63,7 @@ def test_detect_when_called_passes_settings_to_model() -> None:
     model = FakeYoloModel([[]])
     detector = YoloBallDetector(WEIGHTS, 0.1, 1280, 32, model_loader=lambda _: model)
 
-    detector.detect(make_video(frame_count=1).frames)
+    detector.detect(make_video(frame_count=1).frames, REGION)
 
     assert model.options == [{"conf": 0.1, "imgsz": 1280, "classes": [32], "verbose": False}]
 
@@ -61,4 +75,4 @@ def test_detect_when_model_cannot_load_raises_detection_error() -> None:
     detector = YoloBallDetector(WEIGHTS, 0.1, 1280, 32, model_loader=fail)
 
     with pytest.raises(DetectionError, match="missing"):
-        detector.detect(make_video(frame_count=1).frames)
+        detector.detect(make_video(frame_count=1).frames, REGION)
