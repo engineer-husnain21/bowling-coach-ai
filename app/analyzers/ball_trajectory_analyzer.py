@@ -38,6 +38,7 @@ MAX_STILL_SECONDS = 0.15
 MAX_START_GAP_FRAMES = 3
 MAX_MISSED_SECONDS = 0.1
 MIN_DETECTIONS = 6
+MIN_TRACK_SECONDS = 0.15
 
 BOUNCE_WINDOW_SECONDS = 0.15
 MIN_BOUNCE_WINDOW_FRAMES = 4
@@ -58,10 +59,11 @@ class _Track:
     confidence: float
 
     def is_ball(self, fps: float) -> bool:
-        """Check that the object flies down the pitch: far enough, steadily and away from us."""
+        """Check that the object flies down the pitch: for long enough, steadily and away."""
         travel = float(np.linalg.norm(np.ptp(self.points, axis=0)))
         return (
             len(self.frames) >= MIN_DETECTIONS
+            and self.frames[-1] - self.frames[0] >= MIN_TRACK_SECONDS * fps
             and travel >= MIN_TRAVEL
             and self._measure_distance_growth(fps) >= MIN_DISTANCE_GROWTH
             and self._measure_steadiness(fps) >= MIN_STEADY_SHARE

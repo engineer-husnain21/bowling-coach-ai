@@ -52,6 +52,7 @@ def make_scene(
         frame_count = round((END_Y / (flight.speed_kmh / 3.6) + 0.3) * fps)
     background = _make_ground(rng)
     leaves = _make_leaves(rng)
+    noise = np.round(rng.normal(0, 2.5, background.shape)).astype(np.int16)
     frames = []
     for index in range(frame_count):
         seconds = index / fps
@@ -62,7 +63,7 @@ def make_scene(
             _draw_bowler(image, seconds)
         if delivery is not None and delivery.locate(seconds)[1] < END_Y:
             _draw_ball(image, delivery, seconds, ball_color)
-        noisy = image + rng.normal(0, 2.5, image.shape)
+        noisy = image + np.roll(noise, rng.integers(0, SCENE_HEIGHT), axis=0)
         frames.append(
             VideoFrame(index=RELEASE_FRAME + index, image=np.clip(noisy, 0, 255).astype(np.uint8))
         )
@@ -88,17 +89,17 @@ def _make_leaves(rng: np.random.Generator) -> Image:
 
 def _draw_trees(image: Image, leaves: Image, seconds: float) -> None:
     """Draw foliage up to just below the horizon. Each part sways by itself by a few pixels."""
-    rows, columns = np.indices(leaves.shape[:2], dtype=np.float32)
+    band = slice(round(150 * SCALE), round(310 * SCALE))
+    rows, columns = np.indices(leaves[band].shape[:2], dtype=np.float32)
     sway = 2.0 * np.sin(12 * seconds + columns / 40) + np.sin(31 * seconds + rows / 15)
     moved = cv2.remap(
-        leaves,
+        leaves[band],
         columns + sway.astype(np.float32),
         rows,
         cv2.INTER_LINEAR,
         borderMode=cv2.BORDER_WRAP,
     )
-    band = slice(round(150 * SCALE), round(310 * SCALE))
-    image[band] = moved[band]
+    image[band] = moved
 
 
 def _draw_bowler(image: Image, seconds: float) -> None:
