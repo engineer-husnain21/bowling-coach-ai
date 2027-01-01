@@ -21,6 +21,7 @@ class Settings(BaseSettings):
 
     pose_model_path: Path = Path("weights/yolo11s-pose.pt")
     pose_confidence_threshold: float = Field(default=0.25, ge=0, le=1)
+    min_keypoint_confidence: float = Field(default=0.5, ge=0, le=1)
 
 
 @lru_cache
