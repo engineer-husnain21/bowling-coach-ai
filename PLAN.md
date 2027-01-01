@@ -83,7 +83,7 @@ Stop at the end of every phase for review.
 - [x] `feat(prompts): add coach system prompt`
 - [x] `feat(agents): add base agent`
 - [x] `feat(agents): add coach agent for feedback from metrics`
-- [ ] `test(agents): add coach agent tests with fake llm`
+- [x] `test(agents): add coach agent tests with fake llm`
 - [ ] `feat(clients): add tts client protocol`
 - [ ] `feat(clients): add edge tts client with english and urdu voices`
 - [ ] `feat(orchestrators): add coach and voice steps to orchestrator`
