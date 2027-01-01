@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "Analyzes a cricket bowler's video and gives coaching feedback"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
-dependencies = []
+dependencies = [
+    "pydantic-settings>=2.16.4",
+]
 
 [dependency-groups]
 dev = [
@@ -27,6 +29,7 @@ select = ["E", "F", "I", "N", "UP", "B", "ANN", "T20", "RUF"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
+plugins = ["pydantic.mypy"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
