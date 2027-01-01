@@ -4,7 +4,7 @@ from pathlib import Path
 import cv2
 import pytest
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, VideoProcessingError
 from app.repositories.video_repository import VideoRepository
 from tests.unit.factories import make_video
 
@@ -41,3 +41,18 @@ def test_save_report_when_called_writes_json(tmp_path: Path) -> None:
     path = asyncio.run(VideoRepository(tmp_path).save_report(metadata, "report"))
 
     assert type(metadata).model_validate_json(path.read_text(encoding="utf-8")) == metadata
+
+
+def test_get_first_frame_when_video_is_readable_returns_full_size_image(tmp_path: Path) -> None:
+    repository = VideoRepository(tmp_path)
+    path = asyncio.run(repository.save_video(make_video(), "clip"))
+
+    assert asyncio.run(repository.get_first_frame(path)).shape == (48, 64, 3)
+
+
+def test_get_first_frame_when_file_is_not_a_video_raises_error(tmp_path: Path) -> None:
+    path = tmp_path / "notes.mp4"
+    path.write_text("not a video", encoding="utf-8")
+
+    with pytest.raises(VideoProcessingError):
+        asyncio.run(VideoRepository(tmp_path).get_first_frame(path))

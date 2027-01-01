@@ -2,10 +2,11 @@ import asyncio
 from pathlib import Path
 
 import cv2
+import numpy as np
 from pydantic import BaseModel
 
 from app.core.exceptions import NotFoundError, VideoProcessingError
-from app.schemas.video import Video
+from app.schemas.video import Image, Video
 
 VIDEO_CODEC = "mp4v"
 
@@ -22,6 +23,10 @@ class VideoRepository:
             raise NotFoundError(f"Video file not found: {path}")
         return path
 
+    async def get_first_frame(self, path: Path) -> Image:
+        """Return the first frame at full size."""
+        return await asyncio.to_thread(self._read_first_frame, path)
+
     async def save_video(self, video: Video, name: str) -> Path:
         """Save the video as `<name>.mp4`, replacing an older result.
 
@@ -34,6 +39,17 @@ class VideoRepository:
         return await asyncio.to_thread(
             self._write_report, report, self._outputs_dir / f"{name}.json"
         )
+
+    @staticmethod
+    def _read_first_frame(path: Path) -> Image:
+        capture = cv2.VideoCapture(str(path))
+        try:
+            is_read, image = capture.read()
+        finally:
+            capture.release()
+        if not is_read:
+            raise VideoProcessingError(f"Could not read video: {path}")
+        return np.asarray(image, dtype=np.uint8)
 
     @staticmethod
     def _write_video(video: Video, path: Path) -> Path:
