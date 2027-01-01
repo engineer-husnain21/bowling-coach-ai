@@ -78,7 +78,7 @@ Stop at the end of every phase for review.
 ## Phase 4: AI coach and voice
 
 - [x] `feat(clients): add llm client protocol`
-- [ ] `feat(clients): add groq llm client`
+- [x] `feat(clients): add groq llm client`
 - [ ] `feat(core): add prompt loader`
 - [ ] `feat(prompts): add coach system prompt`
 - [ ] `feat(agents): add base agent`

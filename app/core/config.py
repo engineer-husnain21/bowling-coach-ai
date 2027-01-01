@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -45,6 +45,11 @@ class Settings(BaseSettings):
 
     bowler_height_cm: float = Field(default=170, gt=0)
     no_ball_margin_cm: float = Field(default=10, ge=0)
+
+    llm_provider: Literal["groq"] = "groq"
+    llm_model: str = "openai/gpt-oss-120b"
+    llm_temperature: float = Field(default=0.4, ge=0, le=2)
+    groq_api_key: SecretStr | None = None
 
 
 @lru_cache
