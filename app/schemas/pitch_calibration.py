@@ -6,6 +6,9 @@ from app.schemas.marked_image import ImagePoint, MarkedImage
 PITCH_LENGTH_METERS = 20.12
 PITCH_WIDTH_METERS = 3.05
 
+HALF_STUMPS_WIDTH_METERS = 0.1143
+BALL_RADIUS_METERS = 0.036
+
 Row = tuple[float, float, float]
 
 
@@ -56,6 +59,18 @@ class PitchCalibration(BaseModel):
         if scale <= 0:
             return None
         return PitchPoint(x=float(x / scale), y=float(y / scale))
+
+    def to_pitch_below(self, point: ImagePoint, height_meters: float) -> PitchPoint | None:
+        """Return the ground position directly below a point that is slightly above the ground."""
+        ground = self.to_pitch(point)
+        if ground is None:
+            return None
+        left = self.to_image(PitchPoint(x=ground.x - 0.5, y=ground.y))
+        right = self.to_image(PitchPoint(x=ground.x + 0.5, y=ground.y))
+        if left is None or right is None:
+            return None
+        pixels_per_meter = right.x - left.x
+        return self.to_pitch(ImagePoint(x=point.x, y=point.y + height_meters * pixels_per_meter))
 
     def to_image(self, point: PitchPoint) -> ImagePoint | None:
         """Return the pixel of a ground position, or None when it is behind the camera."""
