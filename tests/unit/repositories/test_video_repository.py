@@ -4,8 +4,9 @@ from pathlib import Path
 import cv2
 import pytest
 
-from app.core.exceptions import NotFoundError, VideoProcessingError
+from app.core.exceptions import InvalidInputError, NotFoundError, VideoProcessingError
 from app.repositories.video_repository import VideoRepository
+from app.schemas.marked_image import ImagePoint
 from tests.unit.factories import make_video
 
 
@@ -56,3 +57,27 @@ def test_get_first_frame_when_file_is_not_a_video_raises_error(tmp_path: Path) -
 
     with pytest.raises(VideoProcessingError):
         asyncio.run(VideoRepository(tmp_path).get_first_frame(path))
+
+
+def test_find_marks_when_saved_for_the_video_loads_them(tmp_path: Path) -> None:
+    repository = VideoRepository(tmp_path)
+    point = ImagePoint(x=1, y=2)
+    path = asyncio.run(repository.save_report(point, "clip_marks"))
+
+    assert asyncio.run(repository.find_marks(None, "clip_marks", ImagePoint)) == point
+    assert asyncio.run(repository.find_marks(path, "other", ImagePoint)) == point
+
+
+def test_find_marks_when_nothing_was_saved_returns_none(tmp_path: Path) -> None:
+    assert asyncio.run(VideoRepository(tmp_path).find_marks(None, "clip", ImagePoint)) is None
+
+
+def test_find_marks_when_given_file_is_missing_or_invalid_raises_error(tmp_path: Path) -> None:
+    repository = VideoRepository(tmp_path)
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text("{}", encoding="utf-8")
+
+    with pytest.raises(NotFoundError):
+        asyncio.run(repository.find_marks(tmp_path / "missing.json", "clip", ImagePoint))
+    with pytest.raises(InvalidInputError):
+        asyncio.run(repository.find_marks(invalid, "clip", ImagePoint))

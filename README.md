@@ -21,6 +21,7 @@ What works now:
 - Keypoint smoothing: uncertain points are dropped, short gaps are filled and jitter is reduced
 - Elbow angle in every frame
 - Estimated release frame
+- Run-up rhythm, front foot landing and a no-ball check
 - Estimated elbow extension from arm-horizontal to release, compared with the 15° limit
 
 **Results on real bowling videos are not available yet.** The metrics are tested with fake keypoints only, so their accuracy on real footage has not been measured.
@@ -80,9 +81,7 @@ uv run python scripts/pick_popping_crease.py path/to/view_a.mp4
 
 Click the edge of the line nearer the bowler's stumps, because that edge decides a no-ball.
 
-Keep the camera completely still while recording, because points are marked on the first frame only.
-
-The pitch calibration, run-up and no-ball checks are not part of `run_phase1.py` yet.
+Keep the camera completely still while recording, because points are marked on the first frame only. After that, `run_phase1.py` finds the saved points by itself. Give the bowler's height with `--bowler-height 182` or `BOWLER_HEIGHT_CM`.
 
 ### Filming tips
 
@@ -96,7 +95,6 @@ The pitch calibration, run-up and no-ball checks are not part of `run_phase1.py`
 - Ball trajectory and bounce point
 - Ball speed from release to bounce (km/h)
 - Pitch map (line and length)
-- Run-up rhythm and front-foot landing position
 
 ## Limitations
 

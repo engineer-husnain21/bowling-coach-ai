@@ -1,20 +1,22 @@
-"""Analyze one local bowling video.
+"""Analyze one view A video: filmed side-on, level with the bowling crease.
 
 Usage: uv run python scripts/run_phase1.py path/to/video.mp4 --arm right
 
 Add --capture-fps 240 for slow-motion videos whose file says 30 fps.
+Run pick_popping_crease.py on the video first to include the no-ball check.
 """
 
 import argparse
 import asyncio
-import math
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from app.analyzers.arm_action_analyzer import ArmActionAnalyzer
 from app.analyzers.keypoint_smoothing_analyzer import KeypointSmoothingAnalyzer
+from app.analyzers.no_ball_analyzer import NoBallAnalyzer
 from app.analyzers.release_frame_analyzer import ReleaseFrameAnalyzer
+from app.analyzers.run_up_analyzer import RunUpAnalyzer
 from app.core.config import Settings, get_settings
 from app.core.exceptions import BowlingCoachError
 from app.core.logging import configure_logging, get_logger
@@ -25,38 +27,31 @@ from app.preprocessors.video_stabilizer_preprocessor import VideoStabilizerPrepr
 from app.renderers.skeleton_overlay_renderer import SkeletonOverlayRenderer
 from app.repositories.video_repository import VideoRepository
 from app.schemas.bowling_analysis import BowlingAnalysisInput, BowlingAnalysisReport
-from app.schemas.pose_frame import BowlingArm
+from app.schemas.no_ball import NoBallVerdict, PoppingCrease
+from scripts.cli_arguments import add_common_arguments, parse_positive_number
 
 logger = get_logger("run_phase1")
 
-
-def parse_fps(text: str) -> float:
-    try:
-        fps = float(text)
-    except ValueError:
-        fps = math.nan
-    if not math.isfinite(fps) or fps <= 0:
-        raise argparse.ArgumentTypeError(f"must be a positive number, not {text!r}")
-    return fps
+VERDICT_TEXT = {
+    NoBallVerdict.LEGAL: "legal",
+    NoBallVerdict.NO_BALL: "no-ball",
+    NoBallVerdict.TOO_CLOSE_TO_CALL: "too close to call",
+}
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Analyze the arm action in one bowling video.")
-    parser.add_argument("video", type=Path, help="path to the video file")
+    parser = argparse.ArgumentParser(description="Analyze the bowling action in a view A video.")
+    add_common_arguments(parser)
     parser.add_argument(
-        "--arm",
-        type=BowlingArm,
-        choices=list(BowlingArm),
-        default=BowlingArm.RIGHT,
-        help="bowling arm (default: right)",
+        "--crease",
+        type=Path,
+        help="popping crease file (default: the one pick_popping_crease.py saved for this video)",
     )
     parser.add_argument(
-        "--capture-fps",
-        type=parse_fps,
-        help="real capture rate of a slow-motion video (default: CAPTURE_FPS, then the file's fps)",
-    )
-    parser.add_argument(
-        "--output-dir", type=Path, help="where to save results (default: OUTPUTS_DIR)"
+        "--bowler-height",
+        type=parse_positive_number,
+        metavar="CM",
+        help="bowler's height in cm (default: BOWLER_HEIGHT_CM)",
     )
     return parser.parse_args(argv)
 
@@ -79,20 +74,30 @@ def build_orchestrator(settings: Settings) -> BowlingAnalysisOrchestrator:
         ),
         release_frame_analyzer=ReleaseFrameAnalyzer(min_confidence),
         arm_action_analyzer=ArmActionAnalyzer(min_confidence),
+        run_up_analyzer=RunUpAnalyzer(min_confidence),
+        no_ball_analyzer=NoBallAnalyzer(min_confidence, settings.no_ball_margin_cm),
         skeleton_renderer=SkeletonOverlayRenderer(min_confidence),
     )
 
 
 async def analyze_video(
-    video: Path,
-    arm: BowlingArm,
+    args: argparse.Namespace,
+    settings: Settings,
     orchestrator: BowlingAnalysisOrchestrator,
     repository: VideoRepository,
-    capture_fps: float | None = None,
 ) -> BowlingAnalysisReport:
-    video_path = await repository.get_video_path(video)
+    video_path = await repository.get_video_path(args.video)
+    crease = await repository.find_marks(
+        args.crease, f"{video_path.stem}_popping_crease", PoppingCrease
+    )
     output = await orchestrator.run(
-        BowlingAnalysisInput(video_path=video_path, arm=arm, capture_fps=capture_fps)
+        BowlingAnalysisInput(
+            video_path=video_path,
+            arm=args.arm,
+            capture_fps=args.capture_fps or settings.capture_fps,
+            bowler_height_cm=args.bowler_height or settings.bowler_height_cm,
+            popping_crease=crease,
+        )
     )
     saved_video = await repository.save_video(
         output.annotated_video, f"{video_path.stem}_annotated"
@@ -120,7 +125,48 @@ def log_summary(report: BowlingAnalysisReport) -> None:
             "within" if check.is_within_limit else "above",
             check.limit_degrees,
         )
+    log_run_up(report)
+    log_no_ball(report)
     logger.info(report.accuracy_note)
+
+
+def log_run_up(report: BowlingAnalysisReport) -> None:
+    run_up = report.run_up
+    if run_up.steps_per_second is None:
+        logger.warning("Run-up rhythm could not be measured: too few steps were visible.")
+    elif run_up.step_time_variation_percent is None:
+        logger.info("Run-up: %.1f steps per second", run_up.steps_per_second)
+    else:
+        logger.info(
+            "Run-up: %.1f steps per second, step time varies by %.0f%%",
+            run_up.steps_per_second,
+            run_up.step_time_variation_percent,
+        )
+    landing = run_up.front_foot_landing
+    if landing is None:
+        logger.warning("Front foot landing was not clearly visible.")
+    else:
+        logger.info(
+            "Front foot landing: frame %d, %.2f s before release",
+            landing.frame_index,
+            landing.seconds_before_release,
+        )
+
+
+def log_no_ball(report: BowlingAnalysisReport) -> None:
+    result = report.no_ball
+    if result is None:
+        logger.info("No-ball check skipped: mark the crease with pick_popping_crease.py first.")
+    elif result.verdict is None or result.ankle_past_crease_cm is None:
+        logger.warning("No-ball check not possible: the landing or the legs were not visible.")
+    else:
+        logger.info(
+            "Front foot check: %s (ankle %.0f cm %s the popping crease, margin %.0f cm)",
+            VERDICT_TEXT[result.verdict],
+            abs(result.ankle_past_crease_cm),
+            "past" if result.ankle_past_crease_cm > 0 else "behind",
+            result.margin_cm,
+        )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -128,12 +174,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = get_settings()
     configure_logging(settings.log_level)
     repository = VideoRepository(args.output_dir or settings.outputs_dir)
-    capture_fps = args.capture_fps or settings.capture_fps
     try:
         report = asyncio.run(
-            analyze_video(
-                args.video, args.arm, build_orchestrator(settings), repository, capture_fps
-            )
+            analyze_video(args, settings, build_orchestrator(settings), repository)
         )
     except BowlingCoachError as error:
         logger.error("%s", error)

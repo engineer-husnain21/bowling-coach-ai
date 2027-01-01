@@ -11,10 +11,14 @@ from app.schemas.bowling_analysis import (
     BowlingAnalysisOutput,
     BowlingAnalysisReport,
 )
+from app.schemas.marked_image import ImagePoint
+from app.schemas.no_ball import NoBallOutput, NoBallVerdict
 from app.schemas.pose_frame import BowlingArm
 from app.schemas.release_frame import ReleaseFrameOutput
-from scripts.run_phase1 import analyze_video, log_summary, main, parse_args
+from app.schemas.run_up import FrontFootLanding, RunUpOutput
+from scripts.run_phase1 import log_summary, main, parse_args
 from tests.unit.factories import make_video
+from tests.unit.view_a_camera import make_crease
 
 
 class FakeOrchestrator:
@@ -29,6 +33,8 @@ class FakeOrchestrator:
             arm=data.arm,
             release=ReleaseFrameOutput(frame_index=1),
             arm_action=ArmActionOutput(elbow_angles=[]),
+            run_up=RunUpOutput(),
+            no_ball=None,
         )
         return BowlingAnalysisOutput(report=report, annotated_video=video)
 
@@ -44,15 +50,23 @@ def test_parse_args_when_left_arm_is_given_uses_it() -> None:
     assert parse_args(["clip.mp4", "--arm", "left"]).arm is BowlingArm.LEFT
 
 
-def test_analyze_video_when_video_exists_saves_results_named_after_it(tmp_path: Path) -> None:
+def test_main_when_crease_was_marked_uses_it_and_saves_results(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     video = tmp_path / "my clip.mov"
     video.touch()
     outputs = tmp_path / "results"
+    crease = make_crease()
+    asyncio.run(VideoRepository(outputs).save_report(crease, "my clip_popping_crease"))
+    orchestrator = FakeOrchestrator()
+    monkeypatch.setattr("scripts.run_phase1.build_orchestrator", lambda _: orchestrator)
 
-    asyncio.run(analyze_video(video, BowlingArm.LEFT, FakeOrchestrator(), VideoRepository(outputs)))
+    assert main([str(video), "--output-dir", str(outputs), "--bowler-height", "182"]) == 0
 
+    assert orchestrator.inputs[0].popping_crease == crease
+    assert orchestrator.inputs[0].bowler_height_cm == 182
     saved = sorted(path.name for path in outputs.iterdir())
-    assert saved == ["my clip_annotated.mp4", "my clip_report.json"]
+    assert saved == ["my clip_annotated.mp4", "my clip_popping_crease.json", "my clip_report.json"]
 
 
 def test_main_when_video_is_missing_returns_error_code(tmp_path: Path) -> None:
@@ -105,8 +119,24 @@ def test_log_summary_when_video_is_slow_motion_reports_real_time(
         arm=BowlingArm.RIGHT,
         release=ReleaseFrameOutput(frame_index=120),
         arm_action=ArmActionOutput(elbow_angles=[]),
+        run_up=RunUpOutput(
+            steps_per_second=4,
+            step_time_variation_percent=6,
+            front_foot_landing=FrontFootLanding(
+                frame_index=108, seconds_before_release=0.05, ankle=ImagePoint(x=0, y=0)
+            ),
+        ),
+        no_ball=NoBallOutput(
+            verdict=NoBallVerdict.TOO_CLOSE_TO_CALL, ankle_past_crease_cm=-4, margin_cm=10
+        ),
     )
 
     log_summary(report)
 
     assert messages[0] == "Estimated release: frame 120 (0.50 s)"
+    assert "Run-up: 4.0 steps per second, step time varies by 6%" in messages
+    assert "Front foot landing: frame 108, 0.05 s before release" in messages
+    assert (
+        "Front foot check: too close to call "
+        "(ankle 4 cm behind the popping crease, margin 10 cm)" in messages
+    )

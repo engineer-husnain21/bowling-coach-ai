@@ -3,9 +3,9 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
-from app.core.exceptions import NotFoundError, VideoProcessingError
+from app.core.exceptions import InvalidInputError, NotFoundError, VideoProcessingError
 from app.schemas.video import Image, Video
 
 VIDEO_CODEC = "mp4v"
@@ -26,6 +26,24 @@ class VideoRepository:
     async def get_first_frame(self, path: Path) -> Image:
         """Return the first frame at full size."""
         return await asyncio.to_thread(self._read_first_frame, path)
+
+    async def find_marks[TMarks: BaseModel](
+        self, path: Path | None, name: str, marks_type: type[TMarks]
+    ) -> TMarks | None:
+        """Load points saved by a marking tool.
+
+        Without a path, `<name>.json` in the outputs folder is used, and None means it is missing.
+        """
+        source = path or self._outputs_dir / f"{name}.json"
+        if not await asyncio.to_thread(source.is_file):
+            if path is None:
+                return None
+            raise NotFoundError(f"Marked points not found: {path}")
+        text = await asyncio.to_thread(source.read_text, encoding="utf-8")
+        try:
+            return marks_type.model_validate_json(text)
+        except ValidationError as error:
+            raise InvalidInputError(f"Not a valid file of marked points: {source}") from error
 
     async def save_video(self, video: Video, name: str) -> Path:
         """Save the video as `<name>.mp4`, replacing an older result.
