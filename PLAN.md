@@ -16,7 +16,7 @@ Stop at the end of every phase for review.
 - [x] `feat(core): add settings with pydantic-settings and env example`
 - [x] `feat(core): add shared logger`
 - [x] `feat(core): add custom exception classes`
-- [ ] `ci: add github actions workflow for lint, types and tests`
+- [x] `ci: add github actions workflow for lint, types and tests`
 
 ## Phase 1: Pose and arm action
 
