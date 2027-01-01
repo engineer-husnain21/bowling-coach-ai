@@ -68,7 +68,7 @@ Stop at the end of every phase for review.
 - [x] `feat(analyzers): add ball speed analyzer`
 - [x] `test(analyzers): add ball speed analyzer tests`
 - [x] `feat(analyzers): add pitch map analyzer for line and length`
-- [ ] `test(analyzers): add pitch map analyzer tests`
+- [x] `test(analyzers): add pitch map analyzer tests`
 - [ ] `feat(renderers): add ball trajectory overlay renderer`
 - [ ] `feat(renderers): add pitch map renderer`
 - [ ] `feat(orchestrators): add ball and pitch steps to orchestrator`
