@@ -47,6 +47,25 @@ def make_arm_pose(
     )
 
 
+def add_noise(poses: list[PoseFrame], seed: int = 0, pixels: float = 2.0) -> list[PoseFrame]:
+    """Move every keypoint by random pixel errors, like a real pose model does."""
+    rng = np.random.default_rng(seed)
+    return [
+        PoseFrame(
+            frame_index=pose.frame_index,
+            keypoints={
+                name: Keypoint(
+                    x=point.x + rng.normal(0, pixels),
+                    y=point.y + rng.normal(0, pixels),
+                    confidence=point.confidence,
+                )
+                for name, point in pose.keypoints.items()
+            },
+        )
+        for pose in poses
+    ]
+
+
 def _move(start: tuple[float, float], angle: float) -> tuple[float, float]:
     return (
         start[0] + SEGMENT_LENGTH * math.cos(angle),

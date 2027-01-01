@@ -8,11 +8,10 @@ from app.schemas.arm_action import ArmActionInput, ArmActionOutput
 from app.schemas.keypoint_smoothing import KeypointSmoothingInput
 from app.schemas.pose_frame import BowlingArm, Keypoint, KeypointName, PoseFrame
 from app.schemas.release_frame import ReleaseFrameInput
-from tests.unit.factories import make_arm_pose
+from tests.unit.factories import add_noise, make_arm_pose
 
 ARM = BowlingArm.RIGHT
 WRIST = KeypointName.RIGHT_WRIST
-NOISE_PIXELS = 2.0
 
 
 def smooth(poses: list[PoseFrame], fps: float = 60.0) -> list[PoseFrame]:
@@ -23,25 +22,6 @@ def smooth(poses: list[PoseFrame], fps: float = 60.0) -> list[PoseFrame]:
         polynomial_order=2,
     )
     return analyzer.analyze(KeypointSmoothingInput(poses=poses, fps=fps)).poses
-
-
-def add_noise(poses: list[PoseFrame], seed: int = 0) -> list[PoseFrame]:
-    """Move every keypoint by random pixel errors, like a real pose model does."""
-    rng = np.random.default_rng(seed)
-    return [
-        PoseFrame(
-            frame_index=pose.frame_index,
-            keypoints={
-                name: Keypoint(
-                    x=point.x + rng.normal(0, NOISE_PIXELS),
-                    y=point.y + rng.normal(0, NOISE_PIXELS),
-                    confidence=point.confidence,
-                )
-                for name, point in pose.keypoints.items()
-            },
-        )
-        for pose in poses
-    ]
 
 
 def make_swing(fps: int, elbow_degrees: float = 165.0) -> list[PoseFrame]:
