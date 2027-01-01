@@ -1,0 +1,20 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Local agent files
+CLAUDE.md
+.claude/
+
+# Videos, model weights and generated results
+data/raw_videos/
+*.pt
+outputs/

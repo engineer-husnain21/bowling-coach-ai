@@ -1,0 +1,123 @@
+# Bowling Coach AI: Build Plan
+
+Each step is one commit. Do them in order, run checks, tick the box, commit, push.
+Stop at the end of every phase for review.
+
+**Weekend target (Sunday night):** Phase 0 to 4 plus Phase 4.5 (Streamlit demo). Phase 5 to 7 are for next week.
+
+---
+
+## Phase 0: Project setup
+
+- [x] `chore: initialize repo with readme, gitignore and claude guide`
+- [ ] `chore: add pyproject with ruff, mypy and pytest config`
+- [ ] `chore: add pre-commit hooks for ruff and mypy`
+- [ ] `chore: scaffold app and tests folders with init files`
+- [ ] `feat(core): add settings with pydantic-settings and env example`
+- [ ] `feat(core): add shared logger`
+- [ ] `feat(core): add custom exception classes`
+- [ ] `ci: add github actions workflow for lint, types and tests`
+
+## Phase 1: Pose and arm action
+
+- [ ] `feat(schemas): add video metadata and frame models`
+- [ ] `feat(schemas): add keypoint and pose frame models`
+- [ ] `feat(preprocessors): add base preprocessor`
+- [ ] `feat(preprocessors): add frame extraction preprocessor`
+- [ ] `feat(preprocessors): add optical flow video stabilizer`
+- [ ] `test(preprocessors): add stabilizer unit tests`
+- [ ] `feat(detectors): add pose detector protocol`
+- [ ] `feat(detectors): add yolo pose detector`
+- [ ] `test(detectors): add pose detector tests with fake model`
+- [ ] `feat(analyzers): add base analyzer`
+- [ ] `feat(analyzers): add elbow angle calculation to arm action analyzer`
+- [ ] `feat(analyzers): add icc 15 degree extension check`
+- [ ] `test(analyzers): add arm action analyzer tests`
+- [ ] `feat(analyzers): add release frame analyzer`
+- [ ] `test(analyzers): add release frame analyzer tests`
+- [ ] `feat(renderers): add skeleton overlay renderer`
+- [ ] `feat(repositories): add video repository for reading and saving files`
+- [ ] `feat(orchestrators): add bowling analysis orchestrator for phase 1`
+- [ ] `test(orchestrators): add orchestrator tests with fake components`
+- [ ] `feat(scripts): add run_phase1 cli for local videos`
+- [ ] `docs: add phase 1 results and skeleton overlay gif to readme`
+
+## Phase 2: Pitch calibration
+
+- [ ] `feat(schemas): add pitch corners and calibration models`
+- [ ] `feat(analyzers): add pitch calibration analyzer with homography`
+- [ ] `test(analyzers): add pitch calibration tests`
+- [ ] `feat(scripts): add pitch corner picker tool`
+- [ ] `feat(analyzers): add run-up and front foot landing analyzer`
+- [ ] `test(analyzers): add run-up analyzer tests`
+
+## Phase 3: Ball tracking, speed and pitch map
+
+- [ ] `feat(schemas): add ball detection and trajectory models`
+- [ ] `feat(detectors): add ball detector protocol`
+- [ ] `feat(detectors): add yolo ball detector using sports ball class`
+- [ ] `test(detectors): add ball detector tests with fake model`
+- [ ] `feat(analyzers): add kalman filter ball trajectory analyzer`
+- [ ] `feat(analyzers): add bounce frame detection`
+- [ ] `test(analyzers): add trajectory analyzer tests`
+- [ ] `feat(analyzers): add ball speed analyzer`
+- [ ] `test(analyzers): add ball speed analyzer tests`
+- [ ] `feat(analyzers): add pitch map analyzer for line and length`
+- [ ] `test(analyzers): add pitch map analyzer tests`
+- [ ] `feat(renderers): add ball trajectory overlay renderer`
+- [ ] `feat(renderers): add pitch map renderer`
+- [ ] `feat(orchestrators): add ball and pitch steps to orchestrator`
+- [ ] `docs: add speed and pitch map results to readme`
+
+## Phase 4: AI coach and voice
+
+- [ ] `feat(clients): add llm client protocol`
+- [ ] `feat(clients): add groq llm client`
+- [ ] `feat(core): add prompt loader`
+- [ ] `feat(prompts): add coach system prompt`
+- [ ] `feat(agents): add base agent`
+- [ ] `feat(agents): add coach agent for feedback from metrics`
+- [ ] `test(agents): add coach agent tests with fake llm`
+- [ ] `feat(clients): add tts client protocol`
+- [ ] `feat(clients): add edge tts client with english and urdu voices`
+- [ ] `feat(orchestrators): add coach and voice steps to orchestrator`
+
+## Phase 4.5: Streamlit demo (weekend UI)
+
+- [ ] `feat(ui): add streamlit app with video upload`
+- [ ] `feat(ui): add pitch corner input on first frame`
+- [ ] `feat(ui): show annotated video and metric cards`
+- [ ] `feat(ui): show pitch map and coach feedback with audio`
+- [ ] `docs: add weekend demo gif and run instructions to readme`
+
+## Phase 5: API and database (next week)
+
+- [ ] `feat(db): add sqlite session setup`
+- [ ] `feat(models): add analysis job entity`
+- [ ] `feat(repositories): add analysis job repository`
+- [ ] `feat(schemas): add create analysis request and report response`
+- [ ] `feat(services): add analysis service`
+- [ ] `test(services): add analysis service tests`
+- [ ] `feat(core): wire dependencies for di`
+- [ ] `feat(middlewares): add request id, logging and error handler`
+- [ ] `feat(routers): add analysis jobs endpoints`
+- [ ] `feat(app): add main app setup`
+- [ ] `test(integration): add upload to report flow test`
+
+## Phase 6: Web UI (next week)
+
+- [ ] `feat(web): scaffold nextjs app with tailwind`
+- [ ] `feat(web): add video upload page`
+- [ ] `feat(web): add pitch corner marking step`
+- [ ] `feat(web): add job progress status`
+- [ ] `feat(web): add results page with annotated video player`
+- [ ] `feat(web): add metric cards for speed, elbow and release`
+- [ ] `feat(web): add pitch map view`
+- [ ] `feat(web): add coach feedback with voice playback`
+
+## Phase 7: Ship (next week)
+
+- [ ] `chore: add dockerfile and docker compose`
+- [ ] `docs: add architecture diagram to readme`
+- [ ] `docs: add demo gif, setup guide and limitations to readme`
+- [ ] `chore: add sample clip and example output`
